@@ -706,6 +706,7 @@ def _run_import(
         backend,
         str(operation_id),
         False,
+        expected_root_sha256=validated.summary.root_sha256,
     )
     try:
         with open_import_file(invocation.input_path) as source:

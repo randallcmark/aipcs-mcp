@@ -169,10 +169,13 @@ def _begin(connection: object, *, read_only: bool) -> None:
     _execute(connection, "BEGIN READ ONLY" if read_only else "BEGIN")
 
 
-def _acquire_advisory_lock(connection: object, namespace: str) -> None:
+def _acquire_advisory_lock(connection: object, namespace: str, *, shared: bool = False) -> None:
+    # Mutations share admission until commit; lifecycle transitions drain them
+    # with the exclusive form, even before a fence row has been created.
+    function = "pg_advisory_xact_lock_shared" if shared else "pg_advisory_xact_lock"
     _execute(
         connection,
-        "SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(%s, 0))",
+        f"SELECT pg_catalog.{function}(pg_catalog.hashtextextended(%s, 0))",
         (f"aipcs:service_store:{namespace}",),
     )
 

@@ -11,6 +11,7 @@ from uuid import UUID
 import pytest
 
 from aipcs_mcp import cli
+from aipcs_mcp.admin_cli import CliExecutionMode
 from aipcs_mcp.application.models import ApplicationContext, SeedCommand
 from aipcs_mcp.application.services import ServiceApplication
 from aipcs_mcp.runtime import SystemUtcClock, Uuid4ServiceIds
@@ -20,6 +21,52 @@ PRINCIPAL = "transfer-principal"
 SUSPEND_ID = "11111111-1111-4111-8111-111111111111"
 EXPORT_ID = "22222222-2222-4222-8222-222222222222"
 IMPORT_ID = "33333333-3333-4333-8333-333333333333"
+
+
+@pytest.mark.requires_sqlite
+@pytest.mark.parametrize("replacement", ["rename", "in_place", "same_content"])
+def test_import_rejects_bundle_changed_after_confirmation(tmp_path, capsys, monkeypatch, replacement):
+    bundles = []
+    for name in ("approved", "substituted"):
+        root = tmp_path / name
+        service_id = _source_service(root)
+        assert cli.main([
+            "service", "suspend", service_id, "--expected-revision", "1",
+            "--operation-id", SUSPEND_ID, *_config(root),
+        ]) == 0
+        bundle = tmp_path / f"{name}.jsonl"
+        assert cli.main([
+            "export", service_id, "--output", str(bundle), "--expected-revision", "2",
+            "--operation-id", EXPORT_ID, *_config(root),
+        ]) == 0
+        bundles.append(bundle)
+    capsys.readouterr()
+    destination = tmp_path / "destination"
+    registry = _ready_registry(destination)
+
+    def confirm(*_args):
+        if replacement == "same_content":
+            bundles[1].write_bytes(bundles[0].read_bytes())
+        if replacement == "rename":
+            bundles[1].replace(bundles[0])
+        else:
+            bundles[0].write_bytes(bundles[1].read_bytes())
+        return True
+
+    monkeypatch.setattr(cli, "execution_mode", lambda *_args, **_kwargs: CliExecutionMode.INTERACTIVE)
+    monkeypatch.setattr(cli, "_confirm_import", confirm)
+    assert cli.main([
+        "import", "--input", str(bundles[0]), "--operation-id", IMPORT_ID,
+        *_config(destination),
+    ]) == (0 if replacement == "same_content" else 3)
+    output = capsys.readouterr()
+    if replacement != "same_content":
+        assert json.loads(output.err)["error"]["code"] == "changed_fingerprint"
+    uow = registry.open_uow()
+    try:
+        assert uow.services.count(PRINCIPAL) == (1 if replacement == "same_content" else 0)
+    finally:
+        uow.close()
 
 
 def _config(root: Path) -> list[str]:

@@ -57,6 +57,7 @@ class ImportBundleRequest:
     destination_backend: StorageBackend
     idempotency_key: str
     dry_run: bool = False
+    expected_root_sha256: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -65,6 +66,13 @@ class ImportBundleRequest:
             or type(self.destination_backend) is not StorageBackend
             or not _text(self.idempotency_key, 128)
             or type(self.dry_run) is not bool
+            or (
+                self.expected_root_sha256 is not None
+                and (
+                    type(self.expected_root_sha256) is not str
+                    or re.fullmatch(r"[0-9a-f]{64}", self.expected_root_sha256) is None
+                )
+            )
         ):
             raise PortableBundleContractError()
 

@@ -123,7 +123,6 @@ class FrozenJsonObject(Mapping[str, object]):
             name, value = entry
             if type(name) is not str or not name or "\x00" in name:
                 raise RecordContractError()
-            _validate_json(value)
             names.append(name)
         if len(names) != len(set(names)) or names != sorted(names):
             raise RecordContractError()
@@ -138,7 +137,7 @@ class FrozenJsonObject(Mapping[str, object]):
         items = tuple(value.items())
         if any(type(key) is not str for key, _ in items):
             raise RecordContractError()
-        return cls(tuple((key, _freeze_json(item)) for key, item in sorted(items)))
+        return cls(tuple(sorted(items)))
 
     def __getitem__(self, key: str) -> object:
         for name, value in self.entries:
@@ -1156,6 +1155,8 @@ type BranchAssignmentResult = BranchAssignmentOutcome | DataFailure
 
 
 def _freeze_json(value: object) -> object:
+    if type(value) is FrozenJsonObject:
+        return value
     if isinstance(value, Mapping):
         return FrozenJsonObject.from_mapping(value)
     if type(value) is list or type(value) is tuple:
