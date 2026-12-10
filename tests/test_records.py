@@ -32,6 +32,34 @@ from aipcs_mcp.records import (
 from aipcs_mcp.storage import ServiceStoreLocator
 
 
+@pytest.mark.parametrize("constructor", ["mapping", "entries"])
+@pytest.mark.parametrize("with_arrays", [False, True])
+def test_nested_json_freezing_has_bounded_work(monkeypatch, constructor, with_arrays) -> None:
+    from aipcs_mcp import records
+
+    value = {"leaf": ["original"]}
+    for _ in range(10):
+        value = {"child": [value] if with_arrays else value}
+    original = records._freeze_json
+    calls = 0
+
+    def bounded_freeze(item):
+        nonlocal calls
+        calls += 1
+        assert calls < 200, "nested JSON conversion repeated already visited subtrees"
+        return original(item)
+
+    monkeypatch.setattr(records, "_freeze_json", bounded_freeze)
+    frozen = (
+        FrozenJsonObject.from_mapping(value)
+        if constructor == "mapping"
+        else FrozenJsonObject(tuple(value.items()))
+    )
+    assert frozen.to_dict() == value
+    value["child"] = "changed"
+    assert frozen.to_dict() != value
+
+
 def _manifest() -> ManifestV2:
     payload = valid_manifest()
     payload["entities"][0]["attributes"].extend(
