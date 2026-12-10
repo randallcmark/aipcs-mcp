@@ -19,7 +19,7 @@ from aipcs_mcp.application.operational_lifecycle import (
 )
 from aipcs_mcp.application.portable import ImportBundleRequest, PortableResultCategory
 from aipcs_mcp.application.portable_codec import PortableBundleEncoder
-from aipcs_mcp.application.portable_models import PortableHeader
+from aipcs_mcp.application.portable_models import PortableBundleContractError, PortableHeader
 from aipcs_mcp.application.portable_store import (
     BranchMembership,
     FenceTransitionResult,
@@ -55,6 +55,26 @@ EXPORT_RECEIPT = UUID("40000000-0000-4000-8000-000000000001")
 IMPORT_RECEIPT = UUID("40000000-0000-4000-8000-000000000002")
 PRINCIPAL = "portable-test"
 INITIAL_CLOSED_FENCE = WriteAdmissionFence(1, "closed")
+
+
+@pytest.mark.parametrize("digest", ["", "a" * 63, "A" * 64, "z" * 64, 1, True])
+def test_import_expected_digest_is_exact(digest):
+    with pytest.raises(PortableBundleContractError):
+        ImportBundleRequest("destination", "test", StorageBackend.SQLITE, "import",
+                            expected_root_sha256=digest)
+
+
+def test_import_digest_mismatch_has_no_destination_side_effects():
+    destination = FakeRegistry()
+    store = FakePortableStore()
+    result = _coordinator(destination, store).import_bundle(
+        ImportBundleRequest("destination", "test", StorageBackend.SQLITE, "import",
+                            expected_root_sha256="0" * 64),
+        BytesIO(_export_bundle()),
+    )
+    assert result.category is PortableResultCategory.CHANGED_FINGERPRINT
+    assert destination.uows == []
+    assert store.calls == []
 
 
 def _manifest() -> ManifestV2:
