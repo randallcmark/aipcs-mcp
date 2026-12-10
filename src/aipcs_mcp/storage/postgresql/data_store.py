@@ -72,7 +72,7 @@ from .data_core import (
     quote,
 )
 from .domain_schema import PostgreSQLDomainSchemaStore
-from .service_store import PostgreSQLServiceStoreCatalog
+from .service_store import PostgreSQLServiceStoreCatalog, _acquire_advisory_lock
 from .service_store import _inspect as inspect_service_foundation
 from .service_store_migrations import HISTORY, MUTATION
 from .topology import (
@@ -882,7 +882,10 @@ class PostgreSQLMaterialisedDataStore:
         try:
             self._ready(locator, specification)
             connection = self._connect(locator.namespace)
-            _execute(connection, "BEGIN")
+            # A waiter must see a fence closed while it waited, even when the
+            # database's default isolation would retain an earlier snapshot.
+            _execute(connection, "BEGIN ISOLATION LEVEL READ COMMITTED")
+            _acquire_advisory_lock(connection, locator.namespace, shared=True)
             _require_service_foundation(connection, locator.namespace)
             _require_domain(connection, locator.namespace, specification)
             if not _write_admission_open(connection, locator.namespace):

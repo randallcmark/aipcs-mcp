@@ -222,13 +222,16 @@ def validate_portable_members(
         for branch in branches.values():
             if branch.parent_branch_id is not None and branch.parent_branch_id not in branches:
                 raise ValueError
+        completed: set[UUID] = set()
+        for branch in branches.values():
             seen: set[UUID] = set()
-            parent = branch.parent_branch_id
-            while parent is not None:
-                if parent in seen or parent == branch.branch_id:
+            parent = branch.branch_id
+            while parent is not None and parent not in completed:
+                if parent in seen:
                     raise ValueError
                 seen.add(parent)
                 parent = branches[parent].parent_branch_id
+            completed.update(seen)
 
         relationship_keys: set[tuple[UUID, str, UUID]] = set()
         primary_keys: set[tuple[str, UUID]] = set()
