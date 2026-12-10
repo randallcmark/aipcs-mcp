@@ -297,6 +297,11 @@ class PortableCoordinator:
             return _result(PortableResultCategory.MALFORMED_INPUT)
         try:
             with validate_and_spool_bundle(source, limits=limits) as bundle:
+                if (
+                    request.expected_root_sha256 is not None
+                    and request.expected_root_sha256 != bundle.summary.root_sha256
+                ):
+                    return _result(PortableResultCategory.CHANGED_FINGERPRINT)
                 content = decode_bundle_content(
                     bundle.iter_lines(),
                     principal_id=request.principal_id,
