@@ -377,7 +377,10 @@ class LifecycleCoordinator:
             except StorageBusy:
                 return FoundationObservation.BUSY
             except StorageUnavailable:
-                return FoundationObservation.UNAVAILABLE
+                # Migration is a physical action and may have committed before
+                # its final observation failed. Preserve the admitted request
+                # for an exact-key retry instead of claiming a known outcome.
+                return FoundationObservation.UNCERTAIN
             except StorageMigrationError:
                 return FoundationObservation.UNCERTAIN
             except Exception:

@@ -10,6 +10,8 @@ explicitly.
 
 - Recheck safely removed SQLite sidecars during concurrent startup and migration,
   while continuing to reject unsafe file replacements.
+- Report an uncertain result when a migration attempt cannot be observed safely,
+  so an admitted operation can be retried with the same key.
 - Preserve the beginning and end of long release-check failure diagnostics.
 
 ## 0.2.0 — 2026-12-11

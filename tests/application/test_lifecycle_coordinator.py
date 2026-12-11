@@ -633,7 +633,7 @@ def test_locator_method_failures_leave_prepared_without_physical_io(
     [
         (MigrationState("service_store", 2, 2, "incompatible"), LifecycleResultCategory.RECOVERY_REQUIRED),
         (StorageBusy(), LifecycleResultCategory.STORAGE_BUSY),
-        (StorageUnavailable(), LifecycleResultCategory.STORAGE_UNAVAILABLE),
+        (StorageUnavailable(), LifecycleResultCategory.OPERATION_UNCERTAIN),
         (StorageMigrationError(), LifecycleResultCategory.OPERATION_UNCERTAIN),
         (RuntimeError("inspection"), LifecycleResultCategory.INTERNAL_FAILURE),
     ],
