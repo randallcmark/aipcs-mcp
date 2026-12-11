@@ -33,6 +33,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/randallcmark/aipcs-mcp"
+Documentation = "https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md"
 Repository = "https://github.com/randallcmark/aipcs-mcp"
 Issues = "https://github.com/randallcmark/aipcs-mcp/issues"
 

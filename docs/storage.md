@@ -13,10 +13,12 @@ local POSIX filesystem and a private operator-owned data root. AIPCS requires
 safe ownership and modes, uses persistent WAL, permits concurrent readers, and
 serialises writers through SQLite's writer slot.
 
-Example:
+Python must use SQLite 3.51.3 or newer. Install a supported runtime with
+`uv python install 3.14` before using the example below; see the
+[quickstart](quickstart.md) for setup.
 
 ```text
-uvx --from aipcs aipcs serve \
+uvx --python 3.14 --from aipcs aipcs serve \
   --profile sqlite \
   --principal-id my-agent \
   --sqlite-data-root /absolute/private/path/aipcs-data

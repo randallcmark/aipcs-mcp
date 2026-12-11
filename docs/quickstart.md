@@ -9,7 +9,7 @@ structures that suit their work. For a purpose-led setup, start with the
 ## Requirements
 
 - Python 3.12 or newer;
-- `uv` with `uvx`;
+- [`uv` with `uvx`](https://docs.astral.sh/uv/getting-started/installation/);
 - Linux or macOS; and
 - an MCP client that can launch a local stdio server.
 
@@ -32,7 +32,10 @@ the examples, retaining the `postgresql` extra where required.
 ## Configure the MCP process
 
 Choose one stable principal and one private local data root. Reuse both on
-every launch that should see the same memory.
+every launch that should see the same memory. Replace the example absolute
+path with your own; it is not created at that literal placeholder location.
+Add this server entry using your client's MCP configuration format; clients may
+require an enclosing server name or other client-specific settings.
 
 ```json
 {
@@ -165,7 +168,19 @@ Restart the MCP process with the same principal and data root, then call
 }
 ```
 
-The record should still be present. If a mutation response is lost, retry the
+The record should still be present. To demonstrate declared membership recall,
+call `aipcs_record_search` with one tag value:
+
+```json
+{
+  "service_id": "REPLACE_WITH_SERVICE_ID",
+  "entity_name": "note",
+  "filters": {"tags": "quickstart"},
+  "limit": 50
+}
+```
+
+The same record should be returned. If a mutation response is lost, retry the
 exact same request with the same idempotency key; do not invent a new key until
 you know the original request did not commit.
 
