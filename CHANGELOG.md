@@ -4,6 +4,12 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## Unreleased
+
+### Fixed
+
+- Handle a peer creating a SQLite database and WAL files during acquisition.
+
 ## 0.1.3 — 2026-12-10
 
 ### Fixed

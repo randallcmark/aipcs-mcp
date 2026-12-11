@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import multiprocessing as mp
 import sqlite3
+import sys
 from collections import Counter
 from contextlib import suppress
 from dataclasses import replace
@@ -160,6 +161,14 @@ def _service_store_migration_process(
     catalog = SQLiteServiceStoreCatalog(
         SQLiteLocationPolicy(Path(root)), busy_timeout_ms=busy_timeout_ms
     )
+    unavailable_origins: list[tuple[str, int]] = []
+
+    def trace(frame, event, arg):
+        if event == "exception" and arg[0].__name__ == "StorageUnavailable":
+            unavailable_origins.append((Path(frame.f_code.co_filename).name, frame.f_lineno))
+        return trace
+
+    sys.settrace(trace)
     try:
         _send(peer, "READY")
         if wait_for_start:
@@ -169,8 +178,12 @@ def _service_store_migration_process(
         _send(peer, "COMMIT_RETURNED")
         _send(peer, "RESULT", outcome=state.status)
     except Exception as error:
-        _send(peer, "RESULT", outcome="error", error=type(error).__name__)
+        _send(
+            peer, "RESULT", outcome="error", error=type(error).__name__,
+            unavailable_origins=unavailable_origins,
+        )
     finally:
+        sys.settrace(None)
         _send(peer, "EXIT")
         peer.close()
 
