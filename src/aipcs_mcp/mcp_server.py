@@ -350,7 +350,7 @@ def _tools(
     values = [
         _tool(
             "aipcs_server_info",
-            "Return the public AIPCS MCP capability contract.",
+            "Return the public AIPCS MCP capability contract for the configured profile, without reading memory records.",
             _EMPTY_SCHEMA,
             ServerInfo,
         )
@@ -360,7 +360,7 @@ def _tools(
             [
                 _tool(
                     "aipcs_service_seed",
-                    "Create or replay a durable service seed.",
+                    "Create or replay a durable service seed for the configured principal.",
                     ServiceSeedRequest,
                     ServiceMetadata,
                 ),
@@ -378,7 +378,7 @@ def _tools(
                 ),
                 _tool(
                     "aipcs_service_design",
-                    "Validate and store an initial service design.",
+                    "Validate and store an initial service design for a seeded service; this persists the manifest.",
                     ServiceDesignRequest,
                     ServiceMetadata,
                 ),
@@ -389,7 +389,7 @@ def _tools(
             [
                 _tool(
                     "aipcs_service_materialise",
-                    "Materialise a designed service using an exact lifecycle precondition.",
+                    "Materialise a designed service using an exact lifecycle precondition; this provisions durable storage.",
                     ServiceMaterialiseRequest,
                     ServiceMetadata,
                 ),
@@ -404,23 +404,125 @@ def _tools(
     if data_runtime:
         values.extend(
             [
-                _tool("aipcs_record_create", "Create one record in a materialised service.", RecordCreateRequest, PublicRecordMutationResult),
-                _tool("aipcs_record_get", "Get one record by entity and identifier.", RecordGetRequest, RecordDocument),
-                _tool("aipcs_record_list", "List records with bounded exact branch scope.", RecordListRequest, PublicRecordPageResult),
+                _tool("aipcs_record_create", "Create one durable record in a materialised service from declared domain fields; the server supplies managed fields.", RecordCreateRequest, PublicRecordMutationResult),
+                _tool("aipcs_record_get", "Get one current record by service, entity and identifier.", RecordGetRequest, RecordDocument),
+                _tool("aipcs_record_list", "List current records for one service and entity, with optional exact branch scope and bounded pagination.", RecordListRequest, PublicRecordPageResult),
                 _tool("aipcs_record_search", "Recall records using exact scalar equality or one string member of a declared membership field. Use service summary for filter modes and service inspect for types/constraints; annotation fields are not searchable. Return cursors unchanged with the same query.", RecordSearchRequest, PublicRecordPageResult),
-                _tool("aipcs_record_update", "Update one record with an exact version precondition.", RecordUpdateRequest, PublicRecordMutationResult),
-                _tool("aipcs_record_delete", "Delete one record with an exact version precondition.", RecordDeleteRequest, PublicRecordDeleteResult),
-                _tool("aipcs_record_history", "List bounded record history.", RecordHistoryRequest, PublicRecordHistoryResult),
+                _tool("aipcs_record_update", "Update supplied domain fields of one record with an exact version precondition.", RecordUpdateRequest, PublicRecordMutationResult),
+                _tool("aipcs_record_delete", "Delete one current record and its branch memberships with an exact version precondition; record history is retained.", RecordDeleteRequest, PublicRecordDeleteResult),
+                _tool("aipcs_record_history", "List bounded history for one record or, when no record is specified, for the selected entity.", RecordHistoryRequest, PublicRecordHistoryResult),
                 _tool("aipcs_bootstrap", "Start session orientation with bounded service shapes, without reading record values or opening service stores. Select relevant services, then use service summary before bounded recall.", BootstrapRequest, PublicBootstrapResult),
-                _tool("aipcs_service_summary", "Discover a selected service's declared filter modes, query guidance, authority fields and bounded counts/facets/optional samples. Use service inspect for full field types and constraints; observed values do not rank relevance or truth.", ServiceSummaryRequest, PublicServiceSummaryResult),
-                _tool("aipcs_branch_create", "Create one durable memory branch.", BranchCreateRequest, PublicBranchMutationResult),
-                _tool("aipcs_branch_list", "List direct memory branches with bounded pagination.", BranchListRequest, PublicBranchPageResult),
-                _tool("aipcs_branch_update", "Update one memory branch with an exact revision precondition.", BranchUpdateRequest, PublicBranchMutationResult),
-                _tool("aipcs_branch_assign_records", "Assign or unassign bounded records from one branch.", BranchAssignRecordsRequest, PublicBranchAssignmentResult),
-                _tool("aipcs_maintenance_scan", "Return bounded, read-only mechanical maintenance signals.", MaintenanceScanRequest, PublicMaintenanceResult),
+                _tool("aipcs_service_summary", "Discover a selected service's declared filter modes, query guidance, authority fields and bounded counts/facets/optional samples. Samples default to none and can contain stored record values. Use service inspect for full field types and constraints; observed values do not rank relevance or truth.", ServiceSummaryRequest, PublicServiceSummaryResult),
+                _tool("aipcs_branch_create", "Create one durable memory branch with its title, intent and optional parent.", BranchCreateRequest, PublicBranchMutationResult),
+                _tool("aipcs_branch_list", "List memory branches with optional parent, status and type filters and bounded pagination.", BranchListRequest, PublicBranchPageResult),
+                _tool("aipcs_branch_update", "Update one memory branch's metadata or status with an exact revision precondition; archiving changes status and does not delete it.", BranchUpdateRequest, PublicBranchMutationResult),
+                _tool("aipcs_branch_assign_records", "Atomically assign or unassign bounded records from one branch. Assigning a primary can replace existing primary membership; effective changes advance record versions.", BranchAssignRecordsRequest, PublicBranchAssignmentResult),
+                _tool("aipcs_maintenance_scan", "Return bounded, read-only mechanical maintenance signals. Candidates are advisory; this does not change or delete records.", MaintenanceScanRequest, PublicMaintenanceResult),
             ]
         )
     return values
+
+
+# Human-facing metadata stays at the MCP boundary; request validation remains in
+# the public contract models. Tool names and accepted arguments are unchanged.
+_TOOL_TITLES = {
+    "aipcs_server_info": "Get AIPCS capabilities",
+    "aipcs_service_seed": "Create service seed",
+    "aipcs_service_list": "List services",
+    "aipcs_service_inspect": "Inspect service",
+    "aipcs_service_design": "Store service design",
+    "aipcs_service_materialise": "Materialise service",
+    "aipcs_service_evolve": "Evolve service schema",
+    "aipcs_record_create": "Create record",
+    "aipcs_record_get": "Get record",
+    "aipcs_record_list": "List records",
+    "aipcs_record_search": "Search records",
+    "aipcs_record_update": "Update record",
+    "aipcs_record_delete": "Delete record",
+    "aipcs_record_history": "Get record history",
+    "aipcs_bootstrap": "Orient to memory services",
+    "aipcs_service_summary": "Summarise service",
+    "aipcs_branch_create": "Create memory branch",
+    "aipcs_branch_list": "List memory branches",
+    "aipcs_branch_update": "Update memory branch",
+    "aipcs_branch_assign_records": "Change branch membership",
+    "aipcs_maintenance_scan": "Scan maintenance signals",
+}
+
+_FIELD_GUIDANCE = {
+    "service_id": "Lowercase canonical UUID of the service, returned by service discovery or creation.",
+    "entity_name": "Name of an entity declared in the selected service manifest.",
+    "record_id": "Lowercase canonical UUID of the record.",
+    "branch_id": "Lowercase canonical UUID of the branch.",
+    "parent_branch_id": "Lowercase canonical UUID of the parent branch, if applicable.",
+    "idempotency_key": "Unique key for this mutation. Retry an uncertain outcome with the same key and exact request; use a new key for a new mutation.",
+    "expected_record_version": "For a new mutation, use the current record version from a fresh read; for an exact retry, reuse the original.",
+    "expected_branch_revision": "For a new mutation, use the current branch revision from a fresh read; for an exact retry, reuse the original.",
+    "expected_service_revision": "For a new mutation, use the current service revision from inspection; for an exact retry, reuse the original.",
+    "expected_schema_version": "For a new mutation, use the current schema version from inspection; for an exact retry, reuse the original.",
+    "limit": "Maximum number of items to return; the schema specifies the default and bounds.",
+    "cursor": "Opaque cursor from the preceding page. Return it unchanged with the same query and scope.",
+    "domain_name": "Stable lowercase service identifier beginning with a letter; use letters, digits and underscores.",
+    "domain_class": "Short classification for the intended service domain.",
+    "intent_description": "Purpose of the service and the information it is intended to hold.",
+    "schema": "Complete service manifest, including entities and their declared fields and constraints.",
+    "record": "Domain field values for one record, matching the selected entity manifest; omit server-managed fields.",
+    "updates": "Fields to update, subject to the selected service manifest and current version.",
+    "filters": "Declared field names mapped to exact scalar values or one string member of a membership field; annotation fields cannot be filtered.",
+    "branch_role": "Branch membership role. Supply together with branch_id, or omit both.",
+    "slug": "Stable branch slug within the selected service.",
+    "title": "Human-readable branch title.",
+    "intent": "Purpose of this branch and the work or context it groups.",
+    "branch_type": "Optional branch category for grouping and filtering.",
+    "retrieval_summary": "Optional short description to help identify the branch during retrieval.",
+    "status": "Optional branch status to select or set, as applicable.",
+    "role": "Membership role: primary or related. Assigning a primary can replace the previous primary.",
+    "operation": "Assign or unassign the specified records from the branch.",
+    "records": "Bounded list of distinct entity and record targets, each with its current record version; the batch is atomic.",
+    "sample": "Maximum sample records per entity; defaults to zero. Samples can contain stored record values.",
+    "scan_types": "Optional distinct mechanical signal types to include; results are advisory.",
+    "stale_after_days": "Age threshold in days for stale-candidate detection.",
+    "low_confidence_below": "Confidence threshold for low-confidence candidates, from zero to one.",
+}
+
+_FIELD_OVERRIDES = {
+    ("aipcs_record_list", "branch_id"): "Optional branch UUID; supply with branch_role, or omit both.",
+    ("aipcs_record_search", "branch_id"): "Optional branch UUID; supply with branch_role, or omit both.",
+    ("aipcs_record_history", "record_id"): "Optional record UUID; omit to list history across the selected entity.",
+    ("aipcs_service_design", "schema"): "Complete initial manifest: schema version 1 and empty migration history.",
+    ("aipcs_service_evolve", "schema"): "Complete adjacent additive manifest whose schema version is exactly one above the expected current version.",
+    ("aipcs_branch_update", "updates"): "Branch metadata fields to change; status can archive or supersede the branch. Archive is not deletion.",
+}
+
+
+_MANIFEST_FIELD_GUIDANCE = {
+    ("ManifestV2", "manifest_version"): "Manifest format version; this contract accepts version 2.",
+    ("ManifestV2", "schema_version"): "Start at 1; evolution advances exactly one version at a time.",
+    ("ManifestV2", "entities"): "Complete entity definitions, including the six required server-managed fields in each entity.",
+    ("ManifestV2", "migration_history"): "Empty for version 1; later versions include one continuous entry per transition from version 1.",
+    ("EntityDefinition", "attributes"): "Declare domain attributes and the exact server-managed id, owner_id, created_at, updated_at, created_via and record_version fields. Inspect an existing manifest or the manifest documentation for their required definitions.",
+    ("AttributeDefinition", "retrieval_mode"): "Optional retrieval behavior: membership applies to string_list fields; annotation applies to string fields and is not searchable.",
+    ("AttributeDefinition", "allowed_values"): "Optional distinct values compatible with the declared attribute type.",
+    ("AttributeDefinition", "primary_key"): "Only the required server-managed id field can be the primary key.",
+    ("RelationshipDefinition", "on_delete"): "Only restrict is supported; deletion can fail when referenced records exist.",
+}
+
+
+def _add_input_guidance(name: str, schema: dict[str, Any]) -> None:
+    for field, definition in schema.get("properties", {}).items():
+        guidance = _FIELD_OVERRIDES.get((name, field), _FIELD_GUIDANCE.get(field))
+        if guidance is not None:
+            definition.setdefault("description", guidance)
+    for (model_name, field), guidance in _MANIFEST_FIELD_GUIDANCE.items():
+        definition = schema.get("$defs", {}).get(model_name, {}).get("properties", {}).get(field)
+        if definition is not None:
+            definition.setdefault("description", guidance)
+    # The two nested request objects have shared, well-defined field meanings.
+    for model_name in ("BranchUpdates", "BranchAssignmentTarget"):
+        for field, definition in schema.get("$defs", {}).get(model_name, {}).get("properties", {}).items():
+            guidance = _FIELD_GUIDANCE.get(field)
+            if guidance is not None:
+                definition.setdefault("description", guidance)
 
 
 def _tool(
@@ -430,6 +532,7 @@ def _tool(
     result: type[Any],
 ) -> types.Tool:
     schema = request if isinstance(request, dict) else request.model_json_schema(by_alias=True)
+    _add_input_guidance(name, schema)
     schema.setdefault("required", [])
     schema["additionalProperties"] = False
     output_schema = TypeAdapter(_TypedSuccessEnvelope[result] | FailureEnvelope).json_schema(
@@ -443,10 +546,12 @@ def _tool(
         description += " Retry uncertain outcomes with the exact same request and idempotency key."
     return types.Tool(
         name=name,
+        title=_TOOL_TITLES[name],
         description=description,
         input_schema=schema,
         output_schema=output_schema,
         annotations=types.ToolAnnotations(
+            title=_TOOL_TITLES[name],
             read_only_hint=effect == "read",
             destructive_hint=effect == "change",
             idempotent_hint=True,

@@ -128,6 +128,7 @@ def test_low_level_catalogue_is_exact_and_flat() -> None:
     list_schema = next(tool.input_schema for tool in tools if tool.name == "aipcs_service_list")
     assert list_schema["properties"]["limit"] == {
         "default": 100,
+        "description": "Maximum number of items to return; the schema specifies the default and bounds.",
         "maximum": 100,
         "minimum": 1,
         "title": "Limit",
