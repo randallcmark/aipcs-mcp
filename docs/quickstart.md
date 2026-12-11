@@ -1,7 +1,8 @@
 # Quickstart
 
 This walkthrough starts a local SQLite-backed AIPCS MCP server and reaches a
-first persisted memory without cloning the repository.
+first persisted memory without cloning the repository. For a conversational
+setup using your own context, start with the [first-memory guide](first-memory.md).
 
 ## Requirements
 
@@ -70,6 +71,10 @@ Call `aipcs_service_seed`:
   "idempotency_key": "seed-project-memory-v1"
 }
 ```
+
+The example keys in this walkthrough are placeholders: use a globally unique
+key for each intended mutation. If an outcome is uncertain, retry the exact
+request with the same key. Inspect existing services before repeating setup.
 
 Keep the returned `service_id`. Then call `aipcs_service_design` with that ID
 and this minimal manifest:

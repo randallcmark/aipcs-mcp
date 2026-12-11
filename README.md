@@ -83,8 +83,9 @@ the locked development environment described below.
 - [AIPCS name and logo policy](TRADEMARKS.md)
 - [Licence](LICENSE)
 
-Start with the [quickstart](docs/quickstart.md) to reach a first persisted
-memory using only the installed package and public MCP tools.
+Start with the [first-memory guide](docs/first-memory.md) to work out what is
+useful to remember with your agent, or follow the hands-on
+[quickstart](docs/quickstart.md) to try the public MCP tools directly.
 
 ## Checkout development
 

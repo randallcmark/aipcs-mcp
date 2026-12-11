@@ -4,6 +4,16 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## Unreleased
+
+### Added
+
+- Add a first-memory guide for conversational setup, reuse, and fresh-session recall.
+
+### Changed
+
+- Guide agents through user-requested setup using the existing MCP catalogue.
+
 ## 0.2.2 — 2026-12-11
 
 ### Changed
