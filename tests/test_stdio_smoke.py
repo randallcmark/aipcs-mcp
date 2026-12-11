@@ -29,14 +29,14 @@ async def _stdio_smoke() -> None:
         ClientSession(read_stream, write_stream) as session,
     ):
         initialized = await session.initialize()
-        assert initialized.serverInfo.name == "aipcs"
+        assert initialized.server_info.name == "aipcs"
 
         tools = await session.list_tools()
         assert [tool.name for tool in tools.tools] == ["aipcs_server_info"]
 
         result = await session.call_tool("aipcs_server_info", {})
-        assert result.isError is not True
-        assert result.structuredContent == {
+        assert result.is_error is not True
+        assert result.structured_content == {
             "ok": True,
             "result": public_server_info().model_dump(mode="json"),
             "error": None,

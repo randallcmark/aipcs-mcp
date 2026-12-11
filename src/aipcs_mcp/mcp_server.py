@@ -220,7 +220,7 @@ _INTERNAL_RESULT = types.CallToolResult(
             text='{"ok":false,"result":null,"error":{"code":"internal_error","message":"The request could not be completed safely.","issues":[],"retryable":false}}',
         )
     ],
-    structuredContent={
+    structured_content={
         "ok": False,
         "result": None,
         "error": {
@@ -230,7 +230,7 @@ _INTERNAL_RESULT = types.CallToolResult(
             "retryable": False,
         },
     },
-    isError=True,
+    is_error=True,
 )
 
 
@@ -256,26 +256,17 @@ def create_server(
     if data_application is not None and (not registry_lifecycle or not materialisation_lifecycle):
         raise ValueError("Incomplete data runtime binding.")
     data_runtime = data_application is not None
-    server = Server(
-        "aipcs",
-        version=__version__,
-        instructions=_server_instructions(
-            registry_lifecycle, materialisation_lifecycle, data_runtime
-        ),
-    )
     tools = _tools(registry_lifecycle, materialisation_lifecycle, data_runtime)
 
-    @server.list_tools()
-    async def list_tools() -> list[types.Tool]:
-        return tools
+    async def list_tools(_ctx: Any, _params: Any) -> types.ListToolsResult:
+        return types.ListToolsResult(tools=tools)
 
-    @server.call_tool(validate_input=False)
-    async def call_tool(name: str, arguments: dict[str, Any]) -> types.CallToolResult:
+    async def call_tool(_ctx: Any, params: types.CallToolRequestParams) -> types.CallToolResult:
         # This catches every failure before the SDK's wrapper can serialize exception text.
         try:
             envelope = _dispatch(
-                name,
-                arguments,
+                params.name,
+                params.arguments or {},
                 application,
                 principal_id,
                 registry_lifecycle,
@@ -285,6 +276,16 @@ def create_server(
             return _result(envelope)
         except Exception:
             return _safe_internal_result()
+
+    server = Server(
+        "aipcs",
+        version=__version__,
+        instructions=_server_instructions(
+            registry_lifecycle, materialisation_lifecycle, data_runtime
+        ),
+        on_list_tools=list_tools,
+        on_call_tool=call_tool,
+    )
 
     return server
 
@@ -443,13 +444,13 @@ def _tool(
     return types.Tool(
         name=name,
         description=description,
-        inputSchema=schema,
-        outputSchema=output_schema,
+        input_schema=schema,
+        output_schema=output_schema,
         annotations=types.ToolAnnotations(
-            readOnlyHint=effect == "read",
-            destructiveHint=effect == "change",
-            idempotentHint=True,
-            openWorldHint=False,
+            read_only_hint=effect == "read",
+            destructive_hint=effect == "change",
+            idempotent_hint=True,
+            open_world_hint=False,
         ),
     )
 
@@ -837,8 +838,8 @@ def _result(envelope: SuccessEnvelope | FailureEnvelope) -> types.CallToolResult
         text = json.dumps(payload, separators=(",", ":"), ensure_ascii=True)
         return types.CallToolResult(
             content=[types.TextContent(type="text", text=text)],
-            structuredContent=payload,
-            isError=not envelope.ok,
+            structured_content=payload,
+            is_error=not envelope.ok,
         )
     except Exception:
         return _safe_internal_result()

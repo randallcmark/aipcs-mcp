@@ -1147,108 +1147,108 @@ async def check(value, *, mode):
             tools = await session.list_tools()
             assert [tool.name for tool in tools.tools] == expected
             info = await session.call_tool("aipcs_server_info", {})
-            result = info.structuredContent["result"]
+            result = info.structured_content["result"]
             assert all(result["features"][name] for name in (
                 "registry_lifecycle", "materialisation_lifecycle", "record_runtime", "discovery_topology"
             ))
             listed = await session.call_tool("aipcs_service_list", {})
-            listed_value = listed.structuredContent
+            listed_value = listed.structured_content
             if mode == "initial":
                 assert listed_value["result"]["services"] == []
                 bootstrap = await session.call_tool("aipcs_bootstrap", {})
-                assert bootstrap.structuredContent["result"]["services"] == []
+                assert bootstrap.structured_content["result"]["services"] == []
                 seeded = await session.call_tool("aipcs_service_seed", {
                     "domain_name": "release_postgres", "domain_class": "release",
                     "intent_description": "installed PostgreSQL verifier", "idempotency_key": "release-seed",
                 })
-                assert seeded.structuredContent["ok"] is True
-                service_id = seeded.structuredContent["result"]["service_id"]
+                assert seeded.structured_content["ok"] is True
+                service_id = seeded.structured_content["result"]["service_id"]
                 designed = await session.call_tool("aipcs_service_design", {
                     "service_id": service_id, "schema": manifest, "idempotency_key": "release-design",
                 })
-                assert designed.structuredContent["ok"] is True
+                assert designed.structured_content["ok"] is True
                 materialised = await session.call_tool("aipcs_service_materialise", {
                     "service_id": service_id,
-                    "expected_service_revision": designed.structuredContent["result"]["service_revision"],
+                    "expected_service_revision": designed.structured_content["result"]["service_revision"],
                     "expected_schema_version": 1, "idempotency_key": "release-materialise",
                 })
-                assert materialised.structuredContent["ok"] is True
+                assert materialised.structured_content["ok"] is True
                 primary = await session.call_tool("aipcs_record_create", {
                     "service_id": service_id, "entity_name": "note",
                     "record": {"title": "Primary release note", "category": "release", "tags": ["alpha", "shared"], "status": "active"},
                     "idempotency_key": "release-record-primary",
                 })
-                assert primary.structuredContent["ok"] is True
-                record = primary.structuredContent["result"]["record"]
+                assert primary.structured_content["ok"] is True
+                record = primary.structured_content["result"]["record"]
                 record_id = record["id"]
                 loose = await session.call_tool("aipcs_record_create", {
                     "service_id": service_id, "entity_name": "note",
                     "record": {"title": "Loose release note", "category": "release", "tags": ["shared", "loose"], "status": "stale"},
                     "idempotency_key": "release-record-loose",
                 })
-                assert loose.structuredContent["ok"] is True
-                loose_id = loose.structuredContent["result"]["record"]["id"]
+                assert loose.structured_content["ok"] is True
+                loose_id = loose.structured_content["result"]["record"]["id"]
                 fetched = await session.call_tool("aipcs_record_get", {"service_id": service_id, "entity_name": "note", "record_id": record_id})
-                assert fetched.structuredContent["result"]["id"] == record_id
+                assert fetched.structured_content["result"]["id"] == record_id
                 listed_records = await session.call_tool("aipcs_record_list", {"service_id": service_id, "entity_name": "note", "limit": 10})
-                assert {item["id"] for item in listed_records.structuredContent["result"]["records"]} == {record_id, loose_id}
+                assert {item["id"] for item in listed_records.structured_content["result"]["records"]} == {record_id, loose_id}
                 searched = await session.call_tool("aipcs_record_search", {"service_id": service_id, "entity_name": "note", "filters": {"tags": "alpha"}})
-                assert [item["id"] for item in searched.structuredContent["result"]["records"]] == [record_id]
+                assert [item["id"] for item in searched.structured_content["result"]["records"]] == [record_id]
                 updated = await session.call_tool("aipcs_record_update", {
                     "service_id": service_id, "entity_name": "note", "record_id": record_id,
                     "updates": {"title": "Primary release note updated"}, "expected_record_version": record["record_version"],
                     "idempotency_key": "release-record-update",
                 })
-                assert updated.structuredContent["ok"] is True
+                assert updated.structured_content["ok"] is True
                 branch = await session.call_tool("aipcs_branch_create", {
                     "service_id": service_id, "slug": "release-root", "title": "Release root", "intent": "Bounded release retrieval.",
                     "branch_type": "release", "idempotency_key": "release-branch-create",
                 })
-                assert branch.structuredContent["ok"] is True
-                branch_value = branch.structuredContent["result"]["branch"]
+                assert branch.structured_content["ok"] is True
+                branch_value = branch.structured_content["result"]["branch"]
                 branch_id = branch_value["id"]
                 changed_branch = await session.call_tool("aipcs_branch_update", {
                     "service_id": service_id, "branch_id": branch_id, "updates": {"title": "Release root updated"},
                     "expected_branch_revision": branch_value["branch_revision"], "idempotency_key": "release-branch-update",
                 })
-                assert changed_branch.structuredContent["ok"] is True
+                assert changed_branch.structured_content["ok"] is True
                 branches = await session.call_tool("aipcs_branch_list", {"service_id": service_id, "limit": 10})
-                assert [item["id"] for item in branches.structuredContent["result"]["branches"]] == [branch_id]
+                assert [item["id"] for item in branches.structured_content["result"]["branches"]] == [branch_id]
                 assigned = await session.call_tool("aipcs_branch_assign_records", {
                     "service_id": service_id, "branch_id": branch_id, "role": "primary", "operation": "assign",
                     "records": [{"entity_name": "note", "record_id": record_id,
-                                 "expected_record_version": updated.structuredContent["result"]["record"]["record_version"]}],
+                                 "expected_record_version": updated.structured_content["result"]["record"]["record_version"]}],
                     "idempotency_key": "release-branch-assign",
                 })
-                assert assigned.structuredContent["ok"] is True
+                assert assigned.structured_content["ok"] is True
                 history = await session.call_tool("aipcs_record_history", {"service_id": service_id, "entity_name": "note", "record_id": record_id})
-                assert len(history.structuredContent["result"]["events"]) >= 3
+                assert len(history.structured_content["result"]["events"]) >= 3
                 summary = await session.call_tool("aipcs_service_summary", {"service_id": service_id, "sample": 1})
-                assert summary.structuredContent["result"]["data_status"] == "ready"
-                assert summary.structuredContent["result"]["facets"] and summary.structuredContent["result"]["samples"]
+                assert summary.structured_content["result"]["data_status"] == "ready"
+                assert summary.structured_content["result"]["facets"] and summary.structured_content["result"]["samples"]
                 maintenance = await session.call_tool("aipcs_maintenance_scan", {
                     "service_id": service_id, "entity_name": "note", "scan_types": ["unbranched"], "limit": 10,
                 })
-                assert any(item["record"]["id"] == loose_id for item in maintenance.structuredContent["result"]["candidates"])
+                assert any(item["record"]["id"] == loose_id for item in maintenance.structured_content["result"]["candidates"])
                 evolved_result = await session.call_tool("aipcs_service_evolve", {
                     "service_id": service_id,
-                    "expected_service_revision": materialised.structuredContent["result"]["service_revision"],
+                    "expected_service_revision": materialised.structured_content["result"]["service_revision"],
                     "expected_schema_version": 1, "schema": evolved, "idempotency_key": "release-evolve",
                 })
-                assert evolved_result.structuredContent["result"]["schema_version"] == 2
+                assert evolved_result.structured_content["result"]["schema_version"] == 2
                 state.update(service_id=service_id, record_id=record_id)
             elif mode == "restart":
                 assert len(listed_value["result"]["services"]) == 1
                 fetched = await session.call_tool("aipcs_record_get", {
                     "service_id": state["service_id"], "entity_name": "note", "record_id": state["record_id"],
                 })
-                assert fetched.structuredContent["result"]["fields"]["title"] == "Primary release note updated"
+                assert fetched.structured_content["result"]["fields"]["title"] == "Primary release note updated"
                 summary = await session.call_tool("aipcs_service_summary", {"service_id": state["service_id"], "sample": 1})
-                assert summary.structuredContent["result"]["data_status"] == "ready"
+                assert summary.structured_content["result"]["data_status"] == "ready"
             else:
                 assert listed_value["result"]["services"] == []
                 bootstrap = await session.call_tool("aipcs_bootstrap", {})
-                assert bootstrap.structuredContent["result"]["services"] == []
+                assert bootstrap.structured_content["result"]["services"] == []
 
 async def main():
     await check(principal, mode="initial")
@@ -1795,8 +1795,8 @@ def assert_redacted(value):
 async def call(session, name, arguments):
     with anyio.fail_after(10):
         result = await session.call_tool(name, arguments)
-    assert result.structuredContent is not None
-    payload = result.structuredContent
+    assert result.structured_content is not None
+    payload = result.structured_content
     assert json.loads(result.content[0].text) == payload
     assert_redacted(payload)
     return payload
@@ -5463,12 +5463,12 @@ async def seed_through_mcp():
                     "idempotency_key": "uvx-seed",
                 },
             )
-            assert seeded.structuredContent["ok"] is True
-            service_id = seeded.structuredContent["result"]["service_id"]
+            assert seeded.structured_content["ok"] is True
+            service_id = seeded.structured_content["result"]["service_id"]
             listed = await session.call_tool("aipcs_service_list", {})
             assert [
                 item["service_id"]
-                for item in listed.structuredContent["result"]["services"]
+                for item in listed.structured_content["result"]["services"]
             ] == [service_id]
             return service_id
 

@@ -413,6 +413,7 @@ def test_listener_preflight_precedes_resolution(
 
 def test_configuration_uses_low_level_finite_tool_registration() -> None:
     source = Path(mcp_server.__file__).read_text(encoding="utf-8")
-    assert "@server.call_tool(validate_input=False)" in source
-    assert "@server.list_tools()" in source
+    server = mcp_server.create_server()
+    assert server.get_request_handler("tools/call") is not None
+    assert server.get_request_handler("tools/list") is not None
     assert '"aipcs_service_seed"' in source

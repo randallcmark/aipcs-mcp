@@ -10,7 +10,7 @@ from pathlib import Path
 import anyio
 import pytest
 from application.fakes import FakeRegistry, FixedClock, SequentialIds
-from mcp import ClientSession, StdioServerParameters, types
+from mcp import Client, ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 from mcp.shared.memory import create_client_server_memory_streams
 from stdio_helpers import sqlite_parameters
@@ -74,17 +74,17 @@ def assert_client_guidance(
         assert "not evidence authority" in instructions
         assert "adjacent additive manifest" in instructions
     for name, tool in tools.items():
-        assert tool.outputSchema is not None
-        assert tool.outputSchema.get("type") == "object"
-        assert len(tool.outputSchema["anyOf"]) == 2
-        for alternative in tool.outputSchema["anyOf"]:
+        assert tool.output_schema is not None
+        assert tool.output_schema.get("type") == "object"
+        assert len(tool.output_schema["anyOf"]) == 2
+        for alternative in tool.output_schema["anyOf"]:
             definition = alternative["$ref"].removeprefix("#/$defs/")
-            assert tool.outputSchema["$defs"][definition]["type"] == "object"
+            assert tool.output_schema["$defs"][definition]["type"] == "object"
         assert tool.annotations is not None
-        assert tool.annotations.readOnlyHint is (name in READS)
-        assert tool.annotations.destructiveHint is (name in CHANGES)
-        assert tool.annotations.idempotentHint is True
-        assert tool.annotations.openWorldHint is False
+        assert tool.annotations.read_only_hint is (name in READS)
+        assert tool.annotations.destructive_hint is (name in CHANGES)
+        assert tool.annotations.idempotent_hint is True
+        assert tool.annotations.open_world_hint is False
         if name not in READS:
             assert "exact same request and idempotency key" in tool.description
 
@@ -151,6 +151,28 @@ def test_stdio_client_receives_profile_guidance(tmp_path: Path, persistent: bool
             assert_client_guidance(initialized, await session.list_tools(), 21 if persistent else 1)
             if persistent:
                 bootstrap = await session.call_tool("aipcs_bootstrap", {})
-                assert bootstrap.structuredContent["result"] == {"services": [], "truncated": False}
+                assert bootstrap.structured_content["result"] == {"services": [], "truncated": False}
+
+    anyio.run(exercise)
+
+
+def test_current_protocol_over_stdio() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "aipcs_mcp", "serve"],
+        cwd=ROOT,
+        env={
+            "PYTHONPATH": str(ROOT / "src"),
+            "PATH": os.environ.get("PATH", ""),
+            "PYTHONDONTWRITEBYTECODE": "1",
+        },
+    )
+
+    async def exercise() -> None:
+        async with Client(parameters, mode="2026-07-28") as client:
+            assert client.protocol_version == "2026-07-28"
+            assert [tool.name for tool in (await client.list_tools()).tools] == ["aipcs_server_info"]
+            result = await client.call_tool("aipcs_server_info", {})
+            assert result.structured_content["ok"] is True
 
     anyio.run(exercise)

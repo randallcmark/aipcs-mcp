@@ -6,6 +6,10 @@ explicitly.
 
 ## Unreleased
 
+### Changed
+
+- Upgrade to MCP Python SDK 2 while retaining support for existing MCP clients.
+
 ### Fixed
 
 - Handle a peer creating a SQLite database and WAL files during acquisition.

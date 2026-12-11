@@ -11,7 +11,6 @@ from pathlib import Path
 
 import anyio
 import pytest
-from mcp import types
 
 import aipcs_mcp.runtime as runtime
 from aipcs_mcp.configuration.models import ResolvedConfiguration
@@ -76,9 +75,9 @@ def _postgres_config() -> ResolvedConfiguration:
 
 
 async def _tool_names(server: object) -> list[str]:
-    handler = server.request_handlers[types.ListToolsRequest]  # type: ignore[attr-defined]
-    result = await handler(types.ListToolsRequest())
-    return [tool.name for tool in result.root.tools]
+    handler = server.get_request_handler("tools/list").handler  # type: ignore[attr-defined]
+    result = await handler(None, None)
+    return [tool.name for tool in result.tools]
 
 
 def test_stateless_composition_constructs_no_storage() -> None:

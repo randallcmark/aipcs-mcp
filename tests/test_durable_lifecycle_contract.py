@@ -35,9 +35,9 @@ from aipcs_mcp.mcp_server import _dispatch, create_server
 
 
 async def _tool_names(server: object) -> list[str]:
-    handler = server.request_handlers[types.ListToolsRequest]  # type: ignore[attr-defined]
-    result = await handler(types.ListToolsRequest())
-    return [tool.name for tool in result.root.tools]
+    handler = server.get_request_handler("tools/list").handler  # type: ignore[attr-defined]
+    result = await handler(None, None)
+    return [tool.name for tool in result.tools]
 
 
 def test_low_level_catalogue_is_finite_and_profile_truthful() -> None:
@@ -120,9 +120,9 @@ def test_lifecycle_server_has_flat_strict_schemas() -> None:
     server = create_server(application=Application(), principal_id="fixed", registry_lifecycle=True)  # type: ignore[arg-type]
 
     async def snapshot() -> dict[str, dict[str, object]]:
-        handler = server.request_handlers[types.ListToolsRequest]
-        result = await handler(types.ListToolsRequest())
-        return {tool.name: tool.inputSchema for tool in result.root.tools}
+        handler = server.get_request_handler("tools/list").handler
+        result = await handler(None, None)
+        return {tool.name: tool.input_schema for tool in result.tools}
 
     schemas = anyio.run(snapshot)
     assert list(schemas) == [
@@ -160,11 +160,11 @@ def test_transport_owns_fixed_context_and_safe_validation() -> None:
     )  # type: ignore[arg-type]
 
     async def call(arguments: dict[str, object]) -> types.CallToolResult:
-        handler = server.request_handlers[types.CallToolRequest]
+        handler = server.get_request_handler("tools/call").handler
         request = types.CallToolRequest(
             params=types.CallToolRequestParams(name="aipcs_service_seed", arguments=arguments)
         )
-        return (await handler(request)).root
+        return await handler(None, request.params)
 
     good = anyio.run(
         call,
@@ -175,10 +175,10 @@ def test_transport_owns_fixed_context_and_safe_validation() -> None:
             "idempotency_key": "seed-1",
         },
     )
-    assert good.structuredContent["error"]["code"] == "not_found"
+    assert good.structured_content["error"]["code"] == "not_found"
     assert seen == [ApplicationContext(principal_id="fixed-principal", created_via="mcp")]
     bad = anyio.run(call, {"unexpected": "never echoed"})
-    assert bad.structuredContent["error"]["code"] == "validation_failed"
+    assert bad.structured_content["error"]["code"] == "validation_failed"
     assert "never echoed" not in bad.content[0].text
 
 
