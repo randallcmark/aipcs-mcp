@@ -483,7 +483,10 @@ def stage_environment(environment: Mapping[str, str], project_environment: Path)
 def _bounded(text: str) -> str:
     if len(text) <= MAX_OUTPUT_CHARS:
         return text
-    return f"{text[:MAX_OUTPUT_CHARS]}\n[output truncated]"
+    marker = "\n[output truncated]\n"
+    budget = MAX_OUTPUT_CHARS - len(marker)
+    prefix = budget // 3
+    return text[:prefix] + marker + text[-(budget - prefix):]
 
 
 def redact_text(text: str, roots: Iterable[Path]) -> str:

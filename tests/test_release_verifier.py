@@ -273,6 +273,15 @@ def test_scrubbing_redaction_and_cleanup_are_bounded(tmp_path: Path, verifier) -
     assert str(tmp_path) not in hidden
     assert "<redacted-path>" in hidden
     assert len(hidden) <= verifier.MAX_OUTPUT_CHARS + len("\n[output truncated]")
+    diagnostic = verifier.redact_text(
+        f"{tmp_path}/first " + "x" * 8_000 + f" {tmp_path}/last ROOT_CAUSE",
+        (tmp_path,),
+    )
+    assert diagnostic.startswith("<redacted-path>/first")
+    assert diagnostic.endswith("<redacted-path>/last ROOT_CAUSE")
+    assert "[output truncated]" in diagnostic
+    assert len(diagnostic) <= verifier.MAX_OUTPUT_CHARS
+    assert str(tmp_path) not in diagnostic
     removable = tmp_path / "remove"
     removable.mkdir()
     assert verifier.cleanup_workspace(removable, failed=False, keep_failed_workdir=True) is True

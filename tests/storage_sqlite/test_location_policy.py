@@ -581,8 +581,8 @@ def test_acquisition_handles_peer_creating_database_after_initial_absence(
     original = location_module._open_existing_file
     connections = []
 
-    def observe(root_fd: int, filename: str, *, required: bool):
-        result = original(root_fd, filename, required=required)
+    def observe(root_fd: int, filename: str, *, required: bool, report_removed: bool = False):
+        result = original(root_fd, filename, required=required, report_removed=report_removed)
         if filename == name and result is None and not connections:
             database = directory / name
             database.touch(mode=0o600)
@@ -606,3 +606,212 @@ def test_acquisition_handles_peer_creating_database_after_initial_absence(
     finally:
         for connection in connections:
             connection.close()
+
+
+@pytest.mark.parametrize("service_store", [False, True])
+def test_acquire_rechecks_journal_to_wal_transition_safely(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, service_store: bool
+) -> None:
+    """A completed journal must not be combined with a later WAL snapshot."""
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    namespace = "svc_" + "b" * 32
+    directory = root / "service-stores" if service_store else root
+    if service_store:
+        directory.mkdir(mode=0o700)
+    database_name = namespace + ".sqlite" if service_store else "registry.sqlite"
+    database = directory / database_name
+    database.touch(mode=0o600)
+    connection = sqlite3.connect(database, isolation_level=None)
+    connection.execute("CREATE TABLE example (value INTEGER)")
+    connection.execute("BEGIN IMMEDIATE")
+    connection.execute("INSERT INTO example VALUES (1)")
+    assert (directory / (database_name + "-journal")).exists()
+    original = location_module._open_existing_file
+    switched = False
+
+    def observe(root_fd: int, filename: str, *, required: bool, report_removed: bool = False):
+        nonlocal switched
+        if filename == database_name + "-wal" and not switched:
+            switched = True
+            connection.commit()
+            assert connection.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+            connection.execute("INSERT INTO example VALUES (2)")
+        return original(root_fd, filename, required=required, report_removed=report_removed)
+
+    monkeypatch.setattr(location_module, "_open_existing_file", observe)
+    try:
+        policy = SQLiteLocationPolicy(root)
+        anchored = (
+            policy.acquire_service_store(namespace, create=True, allow_journal=True)
+            if service_store else policy.acquire(create_root=False, allow_journal=True)
+        )
+        assert anchored is not None
+        anchored.close()
+        assert switched
+    finally:
+        connection.close()
+
+
+def test_stable_wal_with_rollback_journal_remains_unavailable(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    database = root / "registry.sqlite"
+    database.touch(mode=0o600)
+    connection = sqlite3.connect(database, isolation_level=None)
+    try:
+        assert connection.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        connection.execute("CREATE TABLE example (value INTEGER)")
+        journal = root / "registry.sqlite-journal"
+        journal.touch(mode=0o600)
+        with pytest.raises(StorageUnavailable) as failure:
+            SQLiteLocationPolicy(root).acquire(create_root=False, allow_journal=True)
+        assert type(failure.value) is StorageUnavailable
+        assert journal.exists()
+    finally:
+        connection.close()
+
+
+@pytest.mark.parametrize("service_store", [False, True])
+def test_sidecar_removed_between_open_and_stat_is_safely_rechecked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, service_store: bool
+) -> None:
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    namespace = "svc_" + "c" * 32
+    directory = root / "service-stores" if service_store else root
+    if service_store:
+        directory.mkdir(mode=0o700)
+    database_name = namespace + ".sqlite" if service_store else "registry.sqlite"
+    database = directory / database_name
+    database.touch(mode=0o600)
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE example (value INTEGER)")
+    journal = directory / (database_name + "-journal")
+    journal.touch(mode=0o600)
+    identity = journal.stat().st_ino
+    original = location_module.os.fstat
+    removed = False
+
+    def observe(descriptor: int):
+        nonlocal removed
+        value = original(descriptor)
+        if not removed and value.st_ino == identity:
+            removed = True
+            journal.unlink()
+            return original(descriptor)
+        return value
+
+    monkeypatch.setattr(location_module.os, "fstat", observe)
+    policy = SQLiteLocationPolicy(root)
+    anchored = (
+        policy.acquire_service_store(namespace, create=True, allow_journal=True)
+        if service_store else policy.acquire(create_root=False, allow_journal=True)
+    )
+    assert anchored is not None
+    anchored.close()
+    assert removed
+
+
+def test_closed_sidecar_removed_between_open_and_stat_is_safely_rechecked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    database = root / "registry.sqlite"
+    database.touch(mode=0o600)
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE example (value INTEGER)")
+    policy = SQLiteLocationPolicy(root)
+    anchored = policy.acquire(create_root=False, allow_journal=True)
+    assert anchored is not None
+    journal = root / "registry.sqlite-journal"
+    journal.touch(mode=0o600)
+    identity = journal.stat().st_ino
+    original = location_module.os.fstat
+    removed = False
+
+    def observe(descriptor: int):
+        nonlocal removed
+        value = original(descriptor)
+        if not removed and value.st_ino == identity:
+            removed = True
+            journal.unlink()
+            return original(descriptor)
+        return value
+
+    monkeypatch.setattr(location_module.os, "fstat", observe)
+    try:
+        anchored.verify_closed_sidecars(allow_journal=False)
+        assert removed
+    finally:
+        anchored.close()
+
+
+def test_removed_sidecar_recheck_rejects_unsafe_replacement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    database = root / "registry.sqlite"
+    database.touch(mode=0o600)
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE example (value INTEGER)")
+    journal = root / "registry.sqlite-journal"
+    journal.touch(mode=0o600)
+    identity = journal.stat().st_ino
+    outside = tmp_path / "outside"
+    outside.write_text("sentinel")
+    original = location_module.os.fstat
+    replaced = False
+
+    def observe(descriptor: int):
+        nonlocal replaced
+        value = original(descriptor)
+        if not replaced and value.st_ino == identity:
+            replaced = True
+            journal.unlink()
+            journal.symlink_to(outside)
+            return original(descriptor)
+        return value
+
+    monkeypatch.setattr(location_module.os, "fstat", observe)
+    with pytest.raises(StorageUnavailable):
+        SQLiteLocationPolicy(root).acquire(create_root=False, allow_journal=True)
+    assert replaced
+    assert outside.read_text() == "sentinel"
+
+
+def test_repeated_sidecar_removal_is_bounded_contention(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from aipcs_mcp.storage.errors import StorageBusy
+
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    sidecar = root / "registry.sqlite-wal"
+    sidecar.touch(mode=0o600)
+    original = location_module.os.fstat
+    removed = 0
+
+    def observe(descriptor: int):
+        nonlocal removed
+        value = original(descriptor)
+        if removed < 2 and value.st_ino == sidecar.stat().st_ino:
+            sidecar.unlink()
+            removed += 1
+            if removed == 1:
+                sidecar.touch(mode=0o600)
+            return original(descriptor)
+        return value
+
+    monkeypatch.setattr(location_module.os, "fstat", observe)
+    directory_fd = os.open(root, os.O_RDONLY)
+    try:
+        with pytest.raises(StorageBusy):
+            location_module._open_existing_file(
+                directory_fd, sidecar.name, required=False, report_removed=True
+            )
+        assert removed == 2
+    finally:
+        os.close(directory_fd)

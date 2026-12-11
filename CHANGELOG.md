@@ -4,6 +4,14 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## Unreleased
+
+### Fixed
+
+- Recheck safely removed SQLite sidecars during concurrent startup and migration,
+  while continuing to reject unsafe file replacements.
+- Preserve the beginning and end of long release-check failure diagnostics.
+
 ## 0.2.0 — 2026-12-11
 
 ### Changed

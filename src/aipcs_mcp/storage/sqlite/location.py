@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from aipcs_mcp.storage.errors import StorageTransientJournal, StorageUnavailable
+from aipcs_mcp.storage.errors import StorageBusy, StorageTransientJournal, StorageUnavailable
 
 _BASENAME = "registry.sqlite"
 _SERVICE_STORES = "service-stores"
@@ -170,6 +170,7 @@ class AnchoredLocation:
             self._database_name,
             self._database_stat,
             allow_journal=allow_journal,
+            report_contention=True,
         )
         self._live_sidecars = None
 
@@ -261,6 +262,9 @@ class SQLiteLocationPolicy:
                 _BASENAME,
                 header_mode,
             )
+        except StorageBusy:
+            os.close(root_fd)
+            failure = StorageBusy()
         except StorageTransientJournal:
             os.close(root_fd)
             failure = StorageTransientJournal()
@@ -307,6 +311,8 @@ class SQLiteLocationPolicy:
             )
             container_fd = None
             return result
+        except StorageBusy:
+            failure = StorageBusy()
         except StorageTransientJournal:
             failure = StorageTransientJournal()
         except Exception:
@@ -538,13 +544,33 @@ def create_database(root_fd: int, name: str = _BASENAME) -> os.stat_result:
     raise failure from None
 
 
-def _open_existing_file(root_fd: int, name: str, *, required: bool) -> os.stat_result | None:
+def _open_existing_file(
+    root_fd: int, name: str, *, required: bool, report_removed: bool = False
+) -> os.stat_result | None:
     descriptor: int | None = None
     try:
-        descriptor = os.open(name, _file_flags(), dir_fd=root_fd)
-        value = os.fstat(descriptor)
-        _validate_file_stat(value)
-        return value
+        for attempt in range(2):
+            descriptor = os.open(name, _file_flags(), dir_fd=root_fd)
+            value = os.fstat(descriptor)
+            if (
+                report_removed
+                and value.st_nlink == 0
+                and stat.S_ISREG(value.st_mode)
+                and value.st_uid == os.geteuid()
+                and stat.S_IMODE(value.st_mode) == 0o600
+            ):
+                # A peer removed a safe sidecar after open. Reopen once so the
+                # caller observes absence or validates the new file identity.
+                os.close(descriptor)
+                descriptor = None
+                if attempt == 0:
+                    continue
+                raise StorageBusy()
+            _validate_file_stat(value)
+            return value
+        raise StorageBusy()
+    except StorageBusy:
+        raise
     except FileNotFoundError:
         if not required:
             return None
@@ -605,9 +631,24 @@ def _header_mode(header: bytes, size: int) -> SQLiteHeaderMode:
 def _observe_database(
     root_fd: int, database_name: str, *, allow_journal: bool
 ) -> tuple[os.stat_result | None, dict[str, _FileIdentity]]:
+    for attempt in range(2):
+        try:
+            return _observe_database_once(root_fd, database_name, allow_journal=allow_journal)
+        except StorageBusy:
+            if attempt:
+                raise
+    raise StorageBusy()
+
+
+def _observe_database_once(
+    root_fd: int, database_name: str, *, allow_journal: bool
+) -> tuple[os.stat_result | None, dict[str, _FileIdentity]]:
     database_stat = _open_existing_file(root_fd, database_name, required=False)
     try:
-        sidecars = _sidecars(root_fd, database_name, database_stat, allow_journal=allow_journal)
+        sidecars = _sidecars(
+            root_fd, database_name, database_stat,
+            allow_journal=allow_journal, report_contention=True,
+        )
     except StorageUnavailable:
         # A peer may create the database and its sidecars after our initial
         # absent observation. Repeat the complete checks once with its identity;
@@ -617,7 +658,10 @@ def _observe_database(
         database_stat = _open_existing_file(root_fd, database_name, required=False)
         if database_stat is None:
             raise
-        sidecars = _sidecars(root_fd, database_name, database_stat, allow_journal=allow_journal)
+        sidecars = _sidecars(
+            root_fd, database_name, database_stat,
+            allow_journal=allow_journal, report_contention=True,
+        )
     return database_stat, sidecars
 
 
@@ -627,11 +671,14 @@ def _sidecars(
     database_stat: os.stat_result | None,
     *,
     allow_journal: bool,
+    report_contention: bool = False,
 ) -> dict[str, _FileIdentity]:
     found: dict[str, _FileIdentity] = {}
     for suffix in _SIDECAR_SUFFIXES:
         name = database_name + suffix
-        value = _open_existing_file(root_fd, name, required=False)
+        value = _open_existing_file(
+            root_fd, name, required=False, report_removed=report_contention
+        )
         if value is None:
             continue
         found[suffix] = (value.st_dev, value.st_ino)
@@ -649,6 +696,14 @@ def _sidecars(
         or _SHM_SUFFIX in found
         or header_mode == "wal"
     ):
+        # The journal may have disappeared after we inspected it and before
+        # a peer switched to WAL. Never proceed from a mixed observation.
+        if report_contention:
+            current = _open_existing_file(
+                root_fd, database_name + _JOURNAL_SUFFIX, required=False, report_removed=True
+            )
+            if current is None or (current.st_dev, current.st_ino) != found[_JOURNAL_SUFFIX]:
+                raise StorageBusy()
         raise StorageUnavailable()
     if _JOURNAL_SUFFIX in found and not allow_journal:
         if header_mode == "delete":

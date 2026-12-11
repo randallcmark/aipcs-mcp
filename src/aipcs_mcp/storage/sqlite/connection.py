@@ -129,7 +129,7 @@ def connect(
                 connection.close()
         try:
             location.verify_closed_sidecars(allow_journal=allow_journal)
-        except StorageTransientJournal:
+        except (StorageTransientJournal, StorageBusy):
             pass
         except Exception:
             unsafe_sidecars = True
