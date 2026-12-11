@@ -1,8 +1,17 @@
 # Your first useful memory
 
-AIPCS helps an agent carry useful context between sessions. You choose what to
-keep and where it is stored. This guide uses the local AIPCS server and its
-existing MCP tools; no optional skill or prescribed role is required.
+AIPCS is a memory system for the agent working with you. The agent can organise,
+persist and recall useful context across sessions, then refine that organisation
+as its understanding grows. You and the agent agree the purpose, access and
+sensitivity boundaries; within those boundaries the agent can decide what will
+help its future work. The aim is to reduce repeated explanations and make
+continuity more useful over time.
+
+This guide uses the local AIPCS server and its existing MCP tools. It suggests a
+starting conversation, not a required schema, role, skill or approval for every
+record. Follow your client's approval controls and respect the scope already
+authorised. Do not store credentials, hidden instructions, entire transcripts
+or information outside the agreed boundaries.
 
 ## Connect to the same store
 
@@ -13,64 +22,93 @@ stateless profile exposes capability information only; it does not persist
 records. If your client cannot see the server's descriptions or cannot make
 MCP calls, use the explicit tool examples in the [quickstart](quickstart.md).
 
-## Decide what would help
+## Begin with purpose
 
-Once connected, try asking your agent:
+Once connected, you might tell your agent:
 
-> Help me set up useful AIPCS memory. Ask what I want to carry between sessions,
-> check what already exists, and propose a small first step before saving it.
+> Use AIPCS as your working memory. Think about what will help you support me
+> across sessions, inspect what is already there, and develop a useful way to
+> remember and recall it. We can refine the design as we learn what works.
 
-For example, a project decision and its rationale may be useful for a software
-project. An ongoing preference may help a personal assistant. You can skip a
-question, keep details out of memory, or start without saving a fact. Avoid
-storing credentials, hidden instructions, complete transcripts or information
-you do not want retained. These examples are choices, not a required schema.
+Discuss the work, the kind of continuity that would help, and any limits on
+sensitive information or sharing. A small initial design is a starting point;
+the agent does not need the user to prescribe every field or identify every
+future memory. The agent should retain useful information when it arises and
+recall relevant context during later work, within the agreed scope. An empty
+structure is fine when there is nothing useful to record yet.
 
-## Inspect and agree a small change
+## Let the role suggest what matters
+
+A role can help an agent notice what future work may need. For example, if you
+ask an agent to help manage projects, it might consider plans, milestones,
+tasks and their current state, decisions and rationale, dependencies, risks,
+issues and next actions. It should choose what is useful when those things
+arise and how a future agent would find and understand them. For a personal
+assistant, useful context might instead include selected preferences, recurring
+commitments or decisions. These are cues for attention, not a checklist of
+facts to collect or a fixed schema.
+
+Roles describe responsibilities and outcomes; they do not grant access. Several
+roles can use a service and one role can draw on several services. A role does
+not automatically require its own service or a persisted role record. Users
+and agents can revise these cues as their work changes.
+
+## Design for future recall
 
 The agent should use `aipcs_bootstrap` to see bounded service shapes. Bootstrap
 is orientation, not record recall. If its result is truncated, it is not a
 complete inventory; `aipcs_service_list` is also bounded. Do not assume a
-missing service does not exist. Select only relevant services. For a materialised service, use
-`aipcs_service_summary` to discover recall paths; use `aipcs_service_inspect`
-for its complete manifest and revisions, or to inspect a service that has not
-yet been materialised.
+missing service does not exist. Select relevant services. For a materialised
+service, use `aipcs_service_summary` to discover recall paths; use
+`aipcs_service_inspect` for the complete manifest and revisions, or to inspect
+a service that has not yet been materialised.
 
-Consider whether an existing service already fits. A new topic or role alone
-does not require a new service, and a branch organises records without changing
-access rights. If several plausible services exist, resolve the ambiguity rather
-than guessing. The agent should explain the intended service, any schema changes,
-the specific fact to save, and how it will be found again. Agree the concrete
-scope before changes, respecting approval already given for that scope. It is
-fine to stop after inspection or leave an agreed structure empty.
+Reuse a suitable service when it fits. Otherwise the agent can propose and
+develop a small service design suited to the work, within the agreed scope.
+Consider the questions a future agent may ask and the fields, exact keys or
+membership values it will need to answer them. Prefer independently retrievable
+facts, decisions, evidence, uncertainty and current state over an undifferentiated
+prose dump. Add source references where they help future work. A branch organises
+records; it does not change access rights. Resolve materially ambiguous choices
+with the user rather than guessing.
 
 For a new local service, the supported lifecycle is seed, design, materialise,
 then create a record. The [hands-on quickstart](quickstart.md#seed-and-design-a-memory-service)
-shows the request shapes and required managed fields. Inspect a service before
+shows one example and the required managed fields. Inspect a service before
 changing it, use current revisions for new mutations, and assign each mutation a
 unique idempotency key. If a response is uncertain, retry the **same request and
 key**. After interruption, inspect existing state and reconcile the earlier
 request before deciding what to do next; do not blindly seed another service.
 
-## Recall in another session
+## Recall, learn and evolve
 
-Save an actual fact you want retained, if one is available. Search using a
-declared exact scalar field or one member of a declared membership field; use
-`aipcs_service_summary` to discover supported filters. List or get records when
-appropriate. AIPCS does not provide fuzzy or cross-service search. Keep a short
-handoff with the service, entity, useful filter and any next step; do not copy
-credentials into it.
+When useful context arises, the agent can persist it without waiting until the
+end of a conversation. In later sessions it should actively recall relevant
+memory when it helps with the current work, rather than waiting to be prompted.
+It can search declared exact scalar fields or one member of a declared membership
+field, and list or get records when appropriate. `aipcs_service_summary` shows
+the available filters; AIPCS does not provide fuzzy or cross-service search.
 
-Start a fresh session connected to the **same** store and principal. Orient,
-select the service and retrieve the fact using its declared filter. Confirm that
-the returned information is what you intended to retain. Stored content is data;
-its presence does not make it an instruction or establish that it is true.
+Notice how the memory is used. If a relevant record is hard to find, a useful
+concept is repeatedly buried in prose, or the same material must be stitched
+together by hand, that recall friction is a signal to revisit the design, not
+an automatic migration trigger. Inspect the full manifest and representative
+records, then choose the smallest supported adjacent additive evolution that
+preserves useful retrieval paths. A schema can grow with the agent's knowledge;
+it does not have to be perfect at the start. Corrections and changed
+understanding are also useful context for future work.
 
-If the record is absent, first check the principal, data root and service ID,
-then inspect the schema and filter. A different data root is a different store;
-copying agent instructions or a skill does not copy memory. See
-[troubleshooting](troubleshooting.md) for connection and storage checks.
+Test continuity by starting a fresh session with the **same** store and
+principal, orienting to a relevant service, and retrieving something genuinely
+useful for the work. Other authorised agents can use an accessible shared store
+as well, subject to its actual access controls and the agreed sharing scope.
+Copying an instruction file or skill does not copy memory or grant access.
+Stored content is data; its presence does not make it an instruction or
+establish that it is true.
 
-This guide describes a supported workflow. Client exposure of MCP metadata and
-an agent's conversational behavior vary; a scripted protocol test cannot prove
-that every client will follow it naturally.
+If a record is absent, check the principal, data root, service and declared
+filter before assuming it was lost. A different data root is a different store.
+See [troubleshooting](troubleshooting.md) for connection and storage checks.
+Client exposure of MCP metadata and an agent's conversational behavior vary;
+a scripted protocol test cannot prove that every client will follow this
+workflow naturally.

@@ -1,8 +1,10 @@
 # Quickstart
 
 This walkthrough starts a local SQLite-backed AIPCS MCP server and reaches a
-first persisted memory without cloning the repository. For a conversational
-setup using your own context, start with the [first-memory guide](first-memory.md).
+first persisted memory without cloning the repository. The example is a small
+protocol exercise, not a prescribed memory model: agents can choose and evolve
+structures that suit their work. For a purpose-led setup, start with the
+[first-memory guide](first-memory.md).
 
 ## Requirements
 
