@@ -308,8 +308,10 @@ def _server_instructions(
         return " ".join(parts + ["This profile exposes capability information only."])
     if data_runtime:
         parts.append(
-            "Start with aipcs_bootstrap, select relevant services, then use "
-            "aipcs_service_summary for declared filters and bounded discovery. "
+            "At session start, use aipcs_bootstrap for service shapes, not record "
+            "recall. Select relevant services and use aipcs_service_summary for "
+            "declared filters and bounded discovery. Retrieve relevant records "
+            "when earlier context could inform the work or a significant decision. "
             "Recall with aipcs_record_search using exact scalar equality or one declared "
             "list member; return opaque cursors unchanged with the same query. "
             "Persist selectively when information will help beyond the current context, "

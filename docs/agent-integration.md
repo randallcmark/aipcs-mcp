@@ -50,12 +50,14 @@ retry. This helps clients that have no workspace instruction file; clients may
 display or use this metadata differently, so the copyable instruction below
 remains useful. Neither route prescribes a domain or task schema.
 
-1. Call `aipcs_bootstrap` at the beginning of a session. If it shows a
-   guidance service, retrieve only the help needed for the current task.
-2. Select a relevant service, then call `aipcs_service_summary`.
-3. Follow the returned filter modes and retrieval guidance. Use
-   `aipcs_service_inspect` for the complete manifest when field types, allowed
-   values or other constraints are needed.
+1. At the beginning of a session, call `aipcs_bootstrap` when available to
+   orient to service shapes; bootstrap does not retrieve record values.
+2. Select services likely to help with the current task, then call
+   `aipcs_service_summary` for a selected materialised service.
+3. Recall bounded, relevant records when earlier context could inform the work.
+   Follow the declared filter modes and guidance; use `aipcs_service_inspect`
+   for the complete manifest and constraints when needed. Revisit relevant
+   memory at a task change, significant decision, context gap or compaction.
 4. Persist durable information when it becomes useful; do not wait for
    context exhaustion.
 5. Before compaction or handoff, persist decisions, state, evidence, and the

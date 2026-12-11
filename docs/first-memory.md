@@ -27,8 +27,9 @@ MCP calls, use the explicit tool examples in the [quickstart](quickstart.md).
 Once connected, you might tell your agent:
 
 > Use AIPCS as your working memory. Think about what will help you support me
-> across sessions, inspect what is already there, and develop a useful way to
-> remember and recall it. We can refine the design as we learn what works.
+> across sessions. Orient at the start of each session, use relevant memories
+> in your work, and develop a useful way to remember what you learn. We can
+> refine the design as we learn what works.
 
 Discuss the work, the kind of continuity that would help, and any limits on
 sensitive information or sharing. A small initial design is a starting point;
@@ -36,6 +37,21 @@ the agent does not need the user to prescribe every field or identify every
 future memory. The agent should retain useful information when it arises and
 recall relevant context during later work, within the agreed scope. An empty
 structure is fine when there is nothing useful to record yet.
+
+## Begin each session by orienting
+
+When AIPCS is available, start a session with `aipcs_bootstrap` to see what
+services and shapes may be relevant. Bootstrap is a map, not the memories
+themselves. For the work at hand, select the likely services, learn their
+retrieval paths and retrieve a bounded set of records when earlier decisions,
+state, preferences or evidence could help. Use what you find to inform the
+work; check sources or recency when they matter.
+
+Return to memory when the task changes, before a significant decision, after
+compaction, or when context is missing. Do not load every service or record
+just because a session started. If nothing relevant is needed, orientation can
+remain shape-only. Persist new useful information as work progresses so a
+future session can benefit from what this one learned.
 
 ## Let the role suggest what matters
 

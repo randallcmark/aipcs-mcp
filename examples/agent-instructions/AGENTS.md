@@ -9,14 +9,16 @@ relevant, and maintain the memory as the domain and your knowledge mature.
 
 ## Session orientation
 
-1. Call `aipcs_bootstrap` before relying on persisted context.
-2. Select only the services relevant to the task. Call
-   `aipcs_service_summary` before querying a selected service.
-3. Retrieve bounded records using only the exact filter modes and guidance
-   declared by that summary.
-4. If bootstrap shows an AIPCS guidance service, inspect it for the local
-   operating pattern. Its help records are intentionally not repeated in
-   bootstrap responses.
+1. At the start of a session, call `aipcs_bootstrap` when available. It shows
+   service shapes; it does not retrieve records.
+2. Select only services likely to help with the current task. Call
+   `aipcs_service_summary` before querying a selected materialised service.
+3. Retrieve bounded records using the declared exact filter modes when earlier
+   decisions, state, preferences or evidence could inform the work. Do not
+   load all records simply because the session started.
+4. Return to relevant memory as tasks change, before significant decisions,
+   after compaction, or when context is missing. If bootstrap shows a guidance
+   service, inspect only the help needed for the local operating pattern.
 
 ## Working memory
 
