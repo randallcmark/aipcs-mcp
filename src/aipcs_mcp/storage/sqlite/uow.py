@@ -1109,6 +1109,9 @@ class SQLiteRegistryUnitOfWork:
         try:
             self._location.verify_database_identity()
             self._location.verify_closed_sidecars(allow_journal=False)
+        except StorageBusy:
+            if failure is None:
+                failure = StorageBusy()
         except Exception:
             failure = StorageUnavailable()
         try:

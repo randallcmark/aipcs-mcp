@@ -161,11 +161,19 @@ def _service_store_migration_process(
     catalog = SQLiteServiceStoreCatalog(
         SQLiteLocationPolicy(Path(root)), busy_timeout_ms=busy_timeout_ms
     )
-    unavailable_origins: list[tuple[str, int]] = []
+    unavailable_origins: list[tuple[object, ...]] = []
 
     def trace(frame, event, arg):
         if event == "exception" and arg[0].__name__ == "StorageUnavailable":
-            unavailable_origins.append((Path(frame.f_code.co_filename).name, frame.f_lineno))
+            if frame.f_code.co_name == "_validate_file_stat":
+                value = frame.f_locals["value"]
+                unavailable_origins.append(("stat", value.st_mode & 0o777, value.st_nlink))
+            elif frame.f_code.co_name == "_open_existing_file":
+                name = frame.f_locals["name"]
+                suffix = next((x for x in ("-journal", "-wal", "-shm") if name.endswith(x)), "main")
+                unavailable_origins.append(("entry", suffix))
+            else:
+                unavailable_origins.append((Path(frame.f_code.co_filename).name, frame.f_lineno))
         return trace
 
     sys.settrace(trace)

@@ -1235,6 +1235,9 @@ def _close(
             if location._database_stat is not None:
                 location.verify_database_identity()
                 location.verify_closed_sidecars(allow_journal=False)
+        except StorageBusy as error:
+            if failure is None:
+                failure = error
         except Exception as error:
             # Metadata/identity violations dominate a concurrent SQLite error.
             failure = error
@@ -1245,6 +1248,6 @@ def _close(
                 if failure is None:
                     failure = error
     if failure is not None:
-        if is_sqlite_busy(failure):
+        if isinstance(failure, StorageBusy) or is_sqlite_busy(failure):
             raise StorageBusy() from None
         raise StorageUnavailable() from None

@@ -160,12 +160,9 @@ class SQLiteServiceStoreCatalog:
             _checkpoint_passive(connection)
             anchored.verify_live_database_identity()
             anchored.verify_live_sidecars(allow_journal=False)
-            connection.close()
-            connection = None
-            anchored.verify_database_identity()
-            anchored.verify_closed_sidecars(allow_journal=False)
-            anchored.close()
-            anchored = None
+            closing_connection, connection = connection, None
+            closing_anchored, anchored = anchored, None
+            _close(closing_connection, closing_anchored, allow_journal=False)
             # This fresh acquisition is intentionally independent of the
             # checkpoint connection and is the one final ready observation.
             return self.inspect_migration(locator)
@@ -432,14 +429,35 @@ def _close(
     *,
     allow_journal: bool,
 ) -> None:
+    failure: Exception | None = None
     if connection is not None:
         if connection.in_transaction:
             with suppress(Exception):
                 connection.rollback()
+        try:
+            if location is not None:
+                location.verify_live_sidecars(allow_journal=allow_journal)
+        except Exception as error:
+            failure = error
+        try:
+            connection.close()
+        except Exception as error:
+            if failure is None:
+                failure = error
         if location is not None:
-            location.verify_live_sidecars(allow_journal=allow_journal)
-        connection.close()
-        if location is not None:
-            location.verify_closed_sidecars(allow_journal=allow_journal)
+            try:
+                location.verify_database_identity()
+                location.verify_closed_sidecars(allow_journal=allow_journal)
+            except StorageBusy as error:
+                if failure is None:
+                    failure = error
+            except Exception as error:
+                failure = error
     if location is not None:
-        location.close()
+        try:
+            location.close()
+        except Exception as error:
+            if failure is None:
+                failure = error
+    if failure is not None:
+        raise failure

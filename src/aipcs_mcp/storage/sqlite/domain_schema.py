@@ -466,6 +466,9 @@ def _release(
             try:
                 location.verify_database_identity()
                 location.verify_closed_sidecars(allow_journal=False)
+            except StorageBusy:
+                if failure is None:
+                    failure = StorageBusy()
             except Exception:
                 failure = StorageUnavailable()
     if location is not None:

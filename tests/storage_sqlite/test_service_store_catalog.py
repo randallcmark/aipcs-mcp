@@ -589,3 +589,65 @@ def test_observable_replacement_at_precommit_does_not_mutate_substitute(
         assert names in (set(), {META, MIGRATION})
         if names:
             assert connection.execute(f'SELECT dirty FROM "{META}"').fetchone() == (0,)
+
+
+def test_service_store_close_releases_resources_when_sidecar_observation_is_busy() -> None:
+    from aipcs_mcp.storage.errors import StorageBusy
+
+    class Connection:
+        in_transaction = False
+        closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    class Location:
+        closed = False
+
+        def verify_live_sidecars(self, *, allow_journal: bool) -> None:
+            pass
+
+        def verify_database_identity(self) -> None:
+            pass
+
+        def verify_closed_sidecars(self, *, allow_journal: bool) -> None:
+            raise StorageBusy()
+
+        def close(self) -> None:
+            self.closed = True
+
+    connection, location = Connection(), Location()
+    with pytest.raises(StorageBusy):
+        catalog_module._close(connection, location, allow_journal=False)  # type: ignore[arg-type]
+    assert connection.closed and location.closed
+
+
+def test_unsafe_live_sidecar_dominates_busy_close_and_resources_are_released() -> None:
+    from aipcs_mcp.storage.errors import StorageBusy
+
+    class Connection:
+        in_transaction = False
+        closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    class Location:
+        closed = False
+
+        def verify_live_sidecars(self, *, allow_journal: bool) -> None:
+            raise StorageUnavailable()
+
+        def verify_database_identity(self) -> None:
+            pass
+
+        def verify_closed_sidecars(self, *, allow_journal: bool) -> None:
+            raise StorageBusy()
+
+        def close(self) -> None:
+            self.closed = True
+
+    connection, location = Connection(), Location()
+    with pytest.raises(StorageUnavailable):
+        catalog_module._close(connection, location, allow_journal=False)  # type: ignore[arg-type]
+    assert connection.closed and location.closed
