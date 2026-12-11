@@ -74,17 +74,17 @@ _RESULT_MODELS = {
 
 
 async def _catalogue(server: object) -> list[types.Tool]:
-    handler = server.request_handlers[types.ListToolsRequest]  # type: ignore[attr-defined]
-    result = await handler(types.ListToolsRequest())
-    return list(result.root.tools)
+    handler = server.get_request_handler("tools/list").handler  # type: ignore[attr-defined]
+    result = await handler(None, None)
+    return list(result.tools)
 
 
 async def _call(server: object, name: str, arguments: dict[str, Any]) -> types.CallToolResult:
-    handler = server.request_handlers[types.CallToolRequest]  # type: ignore[attr-defined]
+    handler = server.get_request_handler("tools/call").handler  # type: ignore[attr-defined]
     request = types.CallToolRequest(
         params=types.CallToolRequestParams(name=name, arguments=arguments)
     )
-    return (await handler(request)).root
+    return await handler(None, request.params)
 
 
 def test_low_level_catalogue_is_exact_and_flat() -> None:
@@ -106,26 +106,26 @@ def test_low_level_catalogue_is_exact_and_flat() -> None:
     for tool in tools:
         assert isinstance(tool.description, str) and len(tool.description) < 1_000
         assert all(cue in tool.description for cue in _DESCRIPTION_CUES[tool.name])
-        assert tool.inputSchema["type"] == "object"
-        assert tool.inputSchema["additionalProperties"] is False
-        assert tool.inputSchema["required"] == _REQUIRED[tool.name]
-        assert "request" not in tool.inputSchema["properties"]
-        assert tool.outputSchema is not None
-        assert tool.outputSchema.get("type") == "object"
+        assert tool.input_schema["type"] == "object"
+        assert tool.input_schema["additionalProperties"] is False
+        assert tool.input_schema["required"] == _REQUIRED[tool.name]
+        assert "request" not in tool.input_schema["properties"]
+        assert tool.output_schema is not None
+        assert tool.output_schema.get("type") == "object"
         success_name = f"_TypedSuccessEnvelope_{_RESULT_MODELS[tool.name]}_"
-        assert tool.outputSchema["anyOf"] == [
+        assert tool.output_schema["anyOf"] == [
             {"$ref": f"#/$defs/{success_name}"},
             {"$ref": "#/$defs/FailureEnvelope"},
         ]
-        success_schema = tool.outputSchema["$defs"][success_name]
+        success_schema = tool.output_schema["$defs"][success_name]
         assert success_schema["additionalProperties"] is False
         assert success_schema["properties"]["result"] == {
             "$ref": f"#/$defs/{_RESULT_MODELS[tool.name]}"
         }
-        result_schema = tool.outputSchema["$defs"][_RESULT_MODELS[tool.name]]
+        result_schema = tool.output_schema["$defs"][_RESULT_MODELS[tool.name]]
         assert result_schema["additionalProperties"] is False
         assert {"principal_id", "created_via", "audit"}.isdisjoint(result_schema["properties"])
-    list_schema = next(tool.inputSchema for tool in tools if tool.name == "aipcs_service_list")
+    list_schema = next(tool.input_schema for tool in tools if tool.name == "aipcs_service_list")
     assert list_schema["properties"]["limit"] == {
         "default": 100,
         "maximum": 100,
@@ -186,7 +186,7 @@ def test_complete_data_binding_exposes_exact_21_tools_and_fixed_context() -> Non
             "idempotency_key": "create",
         },
     )
-    assert result.structuredContent["error"] == {
+    assert result.structured_content["error"] == {
         "code": "storage_busy", "message": "Storage is temporarily busy.", "issues": [], "retryable": True,
     }
     assert seen[0][0].principal_id == "configured-principal"
@@ -244,8 +244,8 @@ def test_public_branch_slug_boundaries_never_become_internal_errors() -> None:
             "idempotency_key": "branch-boundary-valid",
         },
     )
-    assert valid.isError is False
-    assert valid.structuredContent["result"]["branch"]["slug"] == valid_slug
+    assert valid.is_error is False
+    assert valid.structured_content["result"]["branch"]["slug"] == valid_slug
     assert seen == [
         CreateBranchCommand(
             valid_slug,
@@ -270,8 +270,8 @@ def test_public_branch_slug_boundaries_never_become_internal_errors() -> None:
             "idempotency_key": "branch-boundary-invalid",
         },
     )
-    assert invalid.isError is True
-    assert invalid.structuredContent["error"]["code"] == "validation_failed"
+    assert invalid.is_error is True
+    assert invalid.structured_content["error"]["code"] == "validation_failed"
     assert len(seen) == 1
 
 
@@ -294,7 +294,7 @@ def test_callback_faults_are_converted_before_sdk_serialization(
         )
     server = mcp_server.create_server()
     result = anyio.run(_call, server, "aipcs_server_info", {})
-    assert result.isError is True
-    assert result.structuredContent == json.loads(result.content[0].text)
-    assert result.structuredContent["error"]["code"] == "internal_error"
+    assert result.is_error is True
+    assert result.structured_content == json.loads(result.content[0].text)
+    assert result.structured_content["error"]["code"] == "internal_error"
     assert secret not in result.content[0].text

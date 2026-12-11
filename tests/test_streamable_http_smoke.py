@@ -9,9 +9,9 @@ import sys
 from pathlib import Path
 
 import anyio
-import httpx
+import httpx2 as httpx
 import pytest
-from mcp import ClientSession
+from mcp import Client, ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from test_mcp_guidance import assert_client_guidance
 
@@ -36,7 +36,7 @@ async def _wait_until_listening(url: str) -> None:
             except httpx.ConnectError:
                 await anyio.sleep(0.05)
                 continue
-            assert response.status_code == 406
+            assert response.status_code == 400
             return
     raise AssertionError("Streamable HTTP process did not begin listening")
 
@@ -81,17 +81,17 @@ async def _streamable_http_smoke(root: Path | None) -> None:
     try:
         await _wait_until_listening(url)
         async with (
-            streamable_http_client(url) as (read_stream, write_stream, _),
+            streamable_http_client(url) as (read_stream, write_stream),
             ClientSession(read_stream, write_stream) as session,
         ):
             initialized = await session.initialize()
-            assert initialized.serverInfo.name == "aipcs"
+            assert initialized.server_info.name == "aipcs"
             assert_client_guidance(
                 initialized, await session.list_tools(), 21 if root is not None else 1
             )
             result = await session.call_tool("aipcs_server_info", {})
-            assert result.isError is not True
-            assert result.structuredContent == {
+            assert result.is_error is not True
+            assert result.structured_content == {
                 "ok": True,
                 "result": public_server_info(
                     registry_lifecycle=root is not None,
@@ -101,6 +101,10 @@ async def _streamable_http_smoke(root: Path | None) -> None:
                 ).model_dump(mode="json"),
                 "error": None,
             }
+        async with Client(url, mode="2026-07-28") as modern:
+            assert modern.protocol_version == "2026-07-28"
+            assert len((await modern.list_tools()).tools) == (21 if root is not None else 1)
+            assert (await modern.call_tool("aipcs_server_info", {})).structured_content["ok"] is True
     finally:
         process.terminate()
         with anyio.move_on_after(5):

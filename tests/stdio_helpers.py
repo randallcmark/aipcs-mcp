@@ -76,9 +76,9 @@ async def call_envelope(
     assert len(result.content) == 1
     assert isinstance(result.content[0], types.TextContent)
     envelope = json.loads(result.content[0].text)
-    assert result.structuredContent == envelope
+    assert result.structured_content == envelope
     assert isinstance(envelope, dict)
-    return envelope, result.isError is True
+    return envelope, result.is_error is True
 
 
 async def spawn_raw(parameters: StdioServerParameters) -> RawProcess:

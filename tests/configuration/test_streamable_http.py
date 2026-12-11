@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import anyio
-import httpx
+import httpx2 as httpx
 import pytest
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -162,7 +162,6 @@ async def _http_smoke() -> None:
             streamable_http_client("http://127.0.0.1:8000/mcp", http_client=client) as (
                 read_stream,
                 write_stream,
-                _,
             ),
             ClientSession(read_stream, write_stream) as session,
         ):
