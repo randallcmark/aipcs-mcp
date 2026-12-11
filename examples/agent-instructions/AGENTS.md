@@ -45,5 +45,8 @@ relevant, and maintain the memory as the domain and your knowledge mature.
 - Before compaction or handoff: persist a compact checkpoint with decisions,
   evidence, open questions, and the next action.
 
+If AIPCS is unavailable, continue the task without claiming memory was read or
+written, and say when the missing context affects the result.
+
 Maintenance output is only a mechanical review cue. It never authorises an
 automatic merge, archive, deletion, or truth decision.

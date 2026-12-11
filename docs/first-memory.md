@@ -53,6 +53,16 @@ just because a session started. If nothing relevant is needed, orientation can
 remain shape-only. Persist new useful information as work progresses so a
 future session can benefit from what this one learned.
 
+## Make the habit portable
+
+MCP initialization and tool descriptions provide orientation when the client
+exposes them, but a server cannot make an agent discover or use its tools on its
+own. For a more dependable starting point, adapt the copyable
+[agent memory protocol](../examples/agent-instructions/AGENTS.md) to the
+client or workspace where your agent reads instructions. Keep it short: it
+establishes when to orient, recall and persist while leaving modelling choices
+to the agent. The instructions point to the store; they are not the store.
+
 ## Let the role suggest what matters
 
 A role can help an agent notice what future work may need. For example, if you
