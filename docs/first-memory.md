@@ -65,10 +65,12 @@ a service that has not yet been materialised.
 
 Reuse a suitable service when it fits. Otherwise the agent can propose and
 develop a small service design suited to the work, within the agreed scope.
-Consider the questions a future agent may ask and the fields, exact keys or
-membership values it will need to answer them. Prefer independently retrievable
-facts, decisions, evidence, uncertainty and current state over an undifferentiated
-prose dump. Add source references where they help future work. A branch organises
+Consider the questions a future agent may ask: what needs an identity, which
+relationships matter, where the information came from, and what may change?
+Choose fields, exact keys or membership values that support those questions.
+Prefer independently retrievable facts, decisions, evidence, uncertainty and
+current state over an undifferentiated prose dump. Prose remains useful for
+rationale; add source references where they help future work. A branch organises
 records; it does not change access rights. Resolve materially ambiguous choices
 with the user rather than guessing.
 
@@ -109,6 +111,8 @@ establish that it is true.
 If a record is absent, check the principal, data root, service and declared
 filter before assuming it was lost. A different data root is a different store.
 See [troubleshooting](troubleshooting.md) for connection and storage checks.
-Client exposure of MCP metadata and an agent's conversational behavior vary;
-a scripted protocol test cannot prove that every client will follow this
-workflow naturally.
+Client exposure of MCP metadata and an agent's conversational behavior vary.
+AIPCS adds discovery, retrieval and maintenance work; whether its benefits
+outweigh that effort depends on the task. A scripted protocol test cannot
+prove that every client will use memory naturally or that role cues improve
+recall.

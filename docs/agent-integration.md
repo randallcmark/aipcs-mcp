@@ -73,6 +73,12 @@ conservatively marked as potentially destructive because they can replace
 metadata or remove state. These hints are not authorization; a new idempotency
 key is a new intent, not a retry.
 
+Choose your domain model for anticipated future questions, including useful
+identity, relationships, sources and uncertainty. Let the agent's role suggest
+what to notice without forcing a role-specific schema. Recall relevant memory
+when it will help the task, and persist useful context as it arises within the
+user's agreed scope; neither step needs to wait for compaction.
+
 Choose domain fields that preserve useful sources, observations and uncertainty.
 Server-managed `created_via` identifies creation provenance; it does not establish
 the authority or truth of a remembered claim. Reconsider the model when exact
