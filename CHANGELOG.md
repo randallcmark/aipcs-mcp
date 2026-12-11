@@ -4,6 +4,15 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## 0.2.2 — 2026-12-11
+
+### Changed
+
+- Add human-readable MCP tool titles and clarify tool effects, scope, and
+  prerequisites in descriptions.
+- Explain input fields, retry keys, revisions, pagination, and relevant
+  constraints in the MCP tool schemas.
+
 ## 0.2.1 — 2026-12-11
 
 ### Fixed

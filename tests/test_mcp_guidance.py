@@ -17,7 +17,7 @@ from stdio_helpers import sqlite_parameters
 
 from aipcs_mcp.application.data import DataApplication
 from aipcs_mcp.application.services import ServiceApplication
-from aipcs_mcp.mcp_server import create_server
+from aipcs_mcp.mcp_server import _tools, create_server
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -80,7 +80,11 @@ def assert_client_guidance(
         for alternative in tool.output_schema["anyOf"]:
             definition = alternative["$ref"].removeprefix("#/$defs/")
             assert tool.output_schema["$defs"][definition]["type"] == "object"
+        assert tool.title and tool.title.strip()
         assert tool.annotations is not None
+        assert tool.annotations.title == tool.title
+        for field in tool.input_schema.get("properties", {}).values():
+            assert field.get("description", "").strip()
         assert tool.annotations.read_only_hint is (name in READS)
         assert tool.annotations.destructive_hint is (name in CHANGES)
         assert tool.annotations.idempotent_hint is True
@@ -176,3 +180,25 @@ def test_current_protocol_over_stdio() -> None:
             assert result.structured_content["ok"] is True
 
     anyio.run(exercise)
+
+
+def test_client_guidance_explains_important_effects_and_constraints() -> None:
+    tools = {tool.name: tool for tool in _tools(True, True, True)}
+    def description(name: str, field: str) -> str:
+        return tools[name].input_schema["properties"][field]["description"]
+
+    assert "same key and exact request" in description("aipcs_record_create", "idempotency_key")
+    assert "branch_role" in description("aipcs_record_search", "branch_id")
+    assert "same query" in description("aipcs_record_list", "cursor")
+    assert "exactly one above" in description("aipcs_service_evolve", "schema")
+    assert "stored record values" in description("aipcs_service_summary", "sample")
+    definitions = tools["aipcs_service_design"].input_schema["$defs"]
+    assert "server-managed" in definitions["EntityDefinition"]["properties"]["attributes"]["description"]
+    assert "one continuous entry" in definitions["ManifestV2"]["properties"]["migration_history"]["description"]
+    assert "replace existing primary" in tools["aipcs_branch_assign_records"].description
+    assert "history is retained" in tools["aipcs_record_delete"].description
+    assert "does not change or delete" in tools["aipcs_maintenance_scan"].description
+    for tool in tools.values():
+        for definition in tool.input_schema.get("$defs", {}).values():
+            if definition.get("title") in {"BranchUpdates", "BranchAssignmentTarget"}:
+                assert all(field.get("description") for field in definition["properties"].values())
