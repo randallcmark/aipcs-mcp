@@ -95,10 +95,12 @@ Notice how the memory is used. If a relevant record is hard to find, a useful
 concept is repeatedly buried in prose, or the same material must be stitched
 together by hand, that recall friction is a signal to revisit the design, not
 an automatic migration trigger. Inspect the full manifest and representative
-records, then choose the smallest supported adjacent additive evolution that
-preserves useful retrieval paths. A schema can grow with the agent's knowledge;
-it does not have to be perfect at the start. Corrections and changed
-understanding are also useful context for future work.
+records, and distinguish a retrieval-tool limitation from a modelling problem.
+Choose the smallest supported adjacent additive evolution that preserves useful
+retrieval paths, then try a meaningful later recall question to see whether it
+helped. A schema can grow with the agent's knowledge; it does not have to be
+perfect at the start. Corrections and changed understanding are also useful
+context for future work.
 
 Test continuity by starting a fresh session with the **same** store and
 principal, orienting to a relevant service, and retrieving something genuinely
