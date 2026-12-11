@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import multiprocessing as mp
 import sqlite3
+import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from multiprocessing.connection import Connection
@@ -161,6 +162,20 @@ def _execute_materialise_process(
     domain = SQLiteDomainSchemaStore(location, busy_timeout_ms=busy_timeout_ms)
     trace: list[tuple[str, str]] = []
 
+    def exception_trace(frame, event, arg):
+        if event == "exception" and arg[0].__name__ == "StorageUnavailable":
+            info = f"{Path(frame.f_code.co_filename).name}:{frame.f_lineno}"
+            if frame.f_code.co_name == "_validate_file_stat":
+                value = frame.f_locals["value"]
+                info += f":mode={value.st_mode & 0o777}:links={value.st_nlink}"
+            if frame.f_code.co_name == "_open_existing_file":
+                name = frame.f_locals["name"]
+                info += next((x for x in ("-journal", "-wal", "-shm") if name.endswith(x)), ":main")
+            trace.append(("exception", info))
+        return exception_trace
+
+    sys.settrace(exception_trace)
+
     def traced_uow() -> _TraceUow:
         try:
             return _TraceUow(adapter.open_uow(), trace)
@@ -198,6 +213,7 @@ def _execute_materialise_process(
     except Exception as error:
         _send(peer, "RESULT", category="error", error=type(error).__name__, trace=trace)
     finally:
+        sys.settrace(None)
         _send(peer, "EXIT")
         peer.close()
 
