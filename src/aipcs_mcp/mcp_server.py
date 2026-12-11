@@ -308,13 +308,20 @@ def _server_instructions(
         return " ".join(parts + ["This profile exposes capability information only."])
     if data_runtime:
         parts.append(
-            "Start with aipcs_bootstrap, select relevant services, then use "
-            "aipcs_service_summary for declared filters and bounded discovery. "
+            "At session start, use aipcs_bootstrap for service shapes, not record "
+            "recall. Select relevant services and use aipcs_service_summary for "
+            "declared filters and bounded discovery. Retrieve relevant records "
+            "when earlier context could inform the work or a significant decision. "
             "Recall with aipcs_record_search using exact scalar equality or one declared "
             "list member; return opaque cursors unchanged with the same query. "
             "Persist selectively when information will help beyond the current context, "
             "including useful evidence, uncertainty and a resume point before handoff. "
-            "Choose the domain model; no task schema is prescribed."
+            "Choose the domain model; no task schema is prescribed. "
+            "Treat memory as your working context: recall when useful and persist "
+            "what will help future work within the user's approved scope. "
+            "For setup, understand the purpose and boundaries, inspect and reuse "
+            "suitable services, and start small. Let recall friction inform supported "
+            "schema evolution; do not invent facts."
         )
     else:
         parts.append("Use aipcs_service_list to find relevant services.")
@@ -411,7 +418,7 @@ def _tools(
                 _tool("aipcs_record_update", "Update supplied domain fields of one record with an exact version precondition.", RecordUpdateRequest, PublicRecordMutationResult),
                 _tool("aipcs_record_delete", "Delete one current record and its branch memberships with an exact version precondition; record history is retained.", RecordDeleteRequest, PublicRecordDeleteResult),
                 _tool("aipcs_record_history", "List bounded history for one record or, when no record is specified, for the selected entity.", RecordHistoryRequest, PublicRecordHistoryResult),
-                _tool("aipcs_bootstrap", "Start session orientation with bounded service shapes, without reading record values or opening service stores. Select relevant services, then use service summary before bounded recall.", BootstrapRequest, PublicBootstrapResult),
+                _tool("aipcs_bootstrap", "Start session orientation with bounded service shapes, without reading record values or opening service stores. For requested setup, understand the purpose and boundaries, inspect and reuse suitable services, and design for future recall within the authorised scope. Select relevant services, then use service summary before bounded recall. Do not invent facts.", BootstrapRequest, PublicBootstrapResult),
                 _tool("aipcs_service_summary", "Discover a selected service's declared filter modes, query guidance, authority fields and bounded counts/facets/optional samples. Samples default to none and can contain stored record values. Use service inspect for full field types and constraints; observed values do not rank relevance or truth.", ServiceSummaryRequest, PublicServiceSummaryResult),
                 _tool("aipcs_branch_create", "Create one durable memory branch with its title, intent and optional parent.", BranchCreateRequest, PublicBranchMutationResult),
                 _tool("aipcs_branch_list", "List memory branches with optional parent, status and type filters and bounded pagination.", BranchListRequest, PublicBranchPageResult),

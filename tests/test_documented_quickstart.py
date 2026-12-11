@@ -74,6 +74,27 @@ def test_documented_quickstart_persists_a_record_across_restart(tmp_path: Path) 
             created = successful(created_envelope)["record"]
 
         async with async_session(sqlite_parameters(root, "quickstart-principal")) as session:
+            # A fresh client discovers the existing service before deciding to reuse it.
+            oriented, failed = await call_envelope(session, "aipcs_bootstrap", {})
+            assert failed is False
+            assert any(item["service_id"] == service_id for item in successful(oriented)["services"])
+            summary, failed = await call_envelope(
+                session, "aipcs_service_summary", {"service_id": service_id}
+            )
+            assert failed is False
+            assert successful(summary) is not None
+            recalled, failed = await call_envelope(
+                session,
+                "aipcs_record_search",
+                {"service_id": service_id, "entity_name": "note", "filters": {"tags": "quickstart"}},
+            )
+            assert failed is False
+            assert successful(recalled)["records"] == [created]
+            # Replaying the original request after an uncertain response must not duplicate it.
+            replayed, failed = await call_envelope(session, "aipcs_record_create", create)
+            assert failed is False
+            assert successful(replayed)["replayed"] is True
+            assert successful(replayed)["record"] == created
             listed["service_id"] = service_id
             list_envelope, failed = await call_envelope(
                 session, "aipcs_record_list", listed

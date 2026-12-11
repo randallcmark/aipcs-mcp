@@ -73,6 +73,13 @@ def assert_client_guidance(
         assert "uncertainty" in instructions
         assert "not evidence authority" in instructions
         assert "adjacent additive manifest" in instructions
+        assert "inspect and reuse" in instructions
+        assert "approved scope" in instructions
+        assert "recall friction" in instructions
+        assert "At session start" in instructions
+        assert "not record recall" in instructions
+        assert "Retrieve relevant records" in instructions
+        assert "reuse suitable services" in tools["aipcs_bootstrap"].description
     for name, tool in tools.items():
         assert tool.output_schema is not None
         assert tool.output_schema.get("type") == "object"
