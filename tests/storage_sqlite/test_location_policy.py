@@ -565,3 +565,44 @@ def test_database_creation_reacquires_an_exact_concurrent_winner(tmp_path: Path)
     assert (first.st_dev, first.st_ino) == (second.st_dev, second.st_ino)
     assert stat.S_IMODE(second.st_mode) == 0o600
     assert second.st_nlink == 1
+
+@pytest.mark.parametrize("service_store", [False, True])
+def test_acquisition_handles_peer_creating_database_after_initial_absence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, service_store: bool
+) -> None:
+    """A peer can create the main database and WAL between our observations."""
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    namespace = "svc_" + "a" * 32
+    directory = root / "service-stores" if service_store else root
+    if service_store:
+        directory.mkdir(mode=0o700)
+    name = namespace + ".sqlite" if service_store else "registry.sqlite"
+    original = location_module._open_existing_file
+    connections = []
+
+    def observe(root_fd: int, filename: str, *, required: bool):
+        result = original(root_fd, filename, required=required)
+        if filename == name and result is None and not connections:
+            database = directory / name
+            database.touch(mode=0o600)
+            connection = sqlite3.connect(database)
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("CREATE TABLE example (value INTEGER)")
+            connection.commit()
+            connections.append(connection)
+        return result
+
+    monkeypatch.setattr(location_module, "_open_existing_file", observe)
+    try:
+        policy = SQLiteLocationPolicy(root)
+        anchored = (
+            policy.acquire_service_store(namespace, create=True, allow_journal=True)
+            if service_store else policy.acquire(create_root=True, allow_journal=True)
+        )
+        assert anchored is not None
+        assert anchored._database_stat is not None
+        anchored.close()
+    finally:
+        for connection in connections:
+            connection.close()

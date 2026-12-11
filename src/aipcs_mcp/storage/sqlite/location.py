@@ -245,12 +245,8 @@ class SQLiteLocationPolicy:
             return None
         try:
             _require_private_root(root_fd)
-            database_stat = _open_existing_file(root_fd, _BASENAME, required=False)
-            sidecars = _sidecars(
-                root_fd,
-                _BASENAME,
-                database_stat,
-                allow_journal=allow_journal,
+            database_stat, sidecars = _observe_database(
+                root_fd, _BASENAME, allow_journal=allow_journal
             )
             header_mode = (
                 _database_header_mode(root_fd, _BASENAME, database_stat)
@@ -291,12 +287,8 @@ class SQLiteLocationPolicy:
                 return None
             _require_owner_directory(container_fd)
             database_name = namespace + ".sqlite"
-            database_stat = _open_existing_file(container_fd, database_name, required=False)
-            sidecars = _sidecars(
-                container_fd,
-                database_name,
-                database_stat,
-                allow_journal=allow_journal,
+            database_stat, sidecars = _observe_database(
+                container_fd, database_name, allow_journal=allow_journal
             )
             header_mode = (
                 _database_header_mode(container_fd, database_name, database_stat)
@@ -608,6 +600,25 @@ def _header_mode(header: bytes, size: int) -> SQLiteHeaderMode:
     if header[18:20] == b"\x02\x02":
         return "wal"
     return "unknown"
+
+
+def _observe_database(
+    root_fd: int, database_name: str, *, allow_journal: bool
+) -> tuple[os.stat_result | None, dict[str, _FileIdentity]]:
+    database_stat = _open_existing_file(root_fd, database_name, required=False)
+    try:
+        sidecars = _sidecars(root_fd, database_name, database_stat, allow_journal=allow_journal)
+    except StorageUnavailable:
+        # A peer may create the database and its sidecars after our initial
+        # absent observation. Repeat the complete checks once with its identity;
+        # genuinely orphaned or unsafe sidecars still fail closed.
+        if database_stat is not None:
+            raise
+        database_stat = _open_existing_file(root_fd, database_name, required=False)
+        if database_stat is None:
+            raise
+        sidecars = _sidecars(root_fd, database_name, database_stat, allow_journal=allow_journal)
+    return database_stat, sidecars
 
 
 def _sidecars(
