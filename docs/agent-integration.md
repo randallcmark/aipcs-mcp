@@ -7,12 +7,18 @@ The JSON examples use the published `aipcs` distribution name.
 
 ## MCP process
 
-SQLite:
+SQLite requires Python's SQLite library to be at least 3.51.3. Install the
+managed runtime with `uv python install 3.14`, then configure the server entry
+below. Replace the data-root placeholder with an absolute private path and keep
+it and the principal stable across sessions. Add any outer server-name wrapper
+your client requires; see the [quickstart](quickstart.md) for details.
 
 ```json
 {
   "command": "uvx",
   "args": [
+    "--python",
+    "3.14",
     "--from",
     "aipcs",
     "aipcs",

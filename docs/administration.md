@@ -3,7 +3,9 @@
 The `aipcs` command operates one resolved profile per invocation. JSON is the
 stable default output; add `--format human` for interactive reading.
 
-Examples use the published `aipcs` package through `uvx --from aipcs`.
+Examples use the published `aipcs` package. For SQLite, select a supported
+Python runtime, for example `uvx --python 3.14 --from aipcs`; see the
+[quickstart](quickstart.md) for the SQLite requirement.
 
 Every command accepts the same explicit configuration selectors documented in
 [configuration](configuration.md). Examples below use SQLite; substitute a
@@ -28,7 +30,7 @@ aipcs maintenance scan --service SERVICE_ID
 `maintenance scan` never create, migrate, repair, or change storage.
 
 ```text
-uvx --from aipcs aipcs doctor \
+uvx --python 3.14 --from aipcs aipcs doctor \
   --profile sqlite \
   --principal-id my-agent \
   --sqlite-data-root /absolute/private/path/aipcs-data \

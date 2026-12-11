@@ -4,7 +4,7 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
-## Unreleased
+## 0.2.3 — 2026-12-11
 
 ### Added
 
@@ -12,7 +12,10 @@ explicitly.
 
 ### Changed
 
-- Guide agents through user-requested setup using the existing MCP catalogue.
+- Guide agents through session orientation, selective recall, timely persistence,
+  and user-requested setup using the existing MCP catalogue.
+- Make the supported SQLite runtime consistent across setup examples and add a
+  direct documentation link to package metadata.
 
 ## 0.2.2 — 2026-12-11
 

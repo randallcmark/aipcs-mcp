@@ -59,6 +59,7 @@ the locked development environment described below.
 
 ## Documentation
 
+- [First useful memory](docs/first-memory.md)
 - [Quickstart](docs/quickstart.md)
 - [Concepts and lifecycle](docs/concepts.md)
 - [Capabilities and limits](docs/capabilities.md)

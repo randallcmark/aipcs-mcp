@@ -41,6 +41,7 @@ def test_documented_quickstart_persists_a_record_across_restart(tmp_path: Path) 
     )
     create = documented_payload({"service_id", "entity_name", "record", "idempotency_key"})
     listed = documented_payload({"service_id", "entity_name", "limit"})
+    search = documented_payload({"service_id", "entity_name", "filters", "limit"})
 
     async def exercise() -> None:
         async with async_session(sqlite_parameters(root, "quickstart-principal")) as session:
@@ -86,7 +87,7 @@ def test_documented_quickstart_persists_a_record_across_restart(tmp_path: Path) 
             recalled, failed = await call_envelope(
                 session,
                 "aipcs_record_search",
-                {"service_id": service_id, "entity_name": "note", "filters": {"tags": "quickstart"}},
+                {**search, "service_id": service_id},
             )
             assert failed is False
             assert successful(recalled)["records"] == [created]
