@@ -4,7 +4,7 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
-## Unreleased
+## 0.2.1 — 2026-12-11
 
 ### Fixed
 
