@@ -4,6 +4,19 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## 0.2.4 — 2026-12-12
+
+### Added
+
+- Include a working first-service manifest in the MCP schema and first-memory
+  guide, with the required server-managed attributes.
+
+### Changed
+
+- Clarify when to recall memory and how to treat retrieved content as data.
+- Explain service list limits and when discovery facets can reveal stored
+  values, even with record samples disabled.
+
 ## 0.2.3 — 2026-12-11
 
 ### Added
