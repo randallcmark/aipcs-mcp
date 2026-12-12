@@ -18,8 +18,7 @@ pytestmark = pytest.mark.requires_sqlite
 
 def documented_payload(required_keys: set[str]) -> dict[str, object]:
     blocks = [
-        json.loads(block)
-        for block in JSON_FENCE.findall((ROOT / "docs/quickstart.md").read_text())
+        json.loads(block) for block in JSON_FENCE.findall((ROOT / "docs/quickstart.md").read_text())
     ]
     return next(block for block in blocks if set(block) == required_keys)
 
@@ -45,16 +44,12 @@ def test_documented_quickstart_persists_a_record_across_restart(tmp_path: Path) 
 
     async def exercise() -> None:
         async with async_session(sqlite_parameters(root, "quickstart-principal")) as session:
-            seeded_envelope, failed = await call_envelope(
-                session, "aipcs_service_seed", seed
-            )
+            seeded_envelope, failed = await call_envelope(session, "aipcs_service_seed", seed)
             assert failed is False
             service_id = successful(seeded_envelope)["service_id"]
 
             design["service_id"] = service_id
-            designed_envelope, failed = await call_envelope(
-                session, "aipcs_service_design", design
-            )
+            designed_envelope, failed = await call_envelope(session, "aipcs_service_design", design)
             assert failed is False
             designed = successful(designed_envelope)
 
@@ -68,9 +63,7 @@ def test_documented_quickstart_persists_a_record_across_restart(tmp_path: Path) 
             assert successful(materialised_envelope)["design_state"] == "materialised"
 
             create["service_id"] = service_id
-            created_envelope, failed = await call_envelope(
-                session, "aipcs_record_create", create
-            )
+            created_envelope, failed = await call_envelope(session, "aipcs_record_create", create)
             assert failed is False
             created = successful(created_envelope)["record"]
 
@@ -78,7 +71,9 @@ def test_documented_quickstart_persists_a_record_across_restart(tmp_path: Path) 
             # A fresh client discovers the existing service before deciding to reuse it.
             oriented, failed = await call_envelope(session, "aipcs_bootstrap", {})
             assert failed is False
-            assert any(item["service_id"] == service_id for item in successful(oriented)["services"])
+            assert any(
+                item["service_id"] == service_id for item in successful(oriented)["services"]
+            )
             summary, failed = await call_envelope(
                 session, "aipcs_service_summary", {"service_id": service_id}
             )
@@ -97,11 +92,87 @@ def test_documented_quickstart_persists_a_record_across_restart(tmp_path: Path) 
             assert successful(replayed)["replayed"] is True
             assert successful(replayed)["record"] == created
             listed["service_id"] = service_id
-            list_envelope, failed = await call_envelope(
-                session, "aipcs_record_list", listed
-            )
+            list_envelope, failed = await call_envelope(session, "aipcs_record_list", listed)
             assert failed is False
             records = successful(list_envelope)["records"]
             assert records == [created]
+
+    anyio.run(exercise)
+
+
+def test_design_example_works_without_a_prior_manifest(tmp_path: Path) -> None:
+    root = tmp_path / "empty"
+    os.chmod(root.parent, 0o700)
+    parameters = sqlite_parameters(root, "synthetic-principal")
+
+    async def exercise() -> None:
+        async with async_session(parameters) as session:
+            tools = {item.name: item for item in (await session.list_tools()).tools}
+            schema = tools["aipcs_service_design"].input_schema["properties"]["schema"]
+            (example,) = schema["examples"]
+            seed, failed = await call_envelope(
+                session,
+                "aipcs_service_seed",
+                {
+                    "domain_name": "decisions",
+                    "domain_class": "project",
+                    "intent_description": "Recall decisions by project.",
+                    "idempotency_key": "seed",
+                },
+            )
+            assert not failed
+            sid = successful(seed)["service_id"]
+            design, failed = await call_envelope(
+                session,
+                "aipcs_service_design",
+                {
+                    "service_id": sid,
+                    "schema": example,
+                    "idempotency_key": "design",
+                },
+            )
+            assert not failed
+            result = successful(design)
+            _, failed = await call_envelope(
+                session,
+                "aipcs_service_materialise",
+                {
+                    "service_id": sid,
+                    "expected_service_revision": result["service_revision"],
+                    "expected_schema_version": result["schema_version"],
+                    "idempotency_key": "materialise",
+                },
+            )
+            assert not failed
+            scope = {"service_id": sid, "entity_name": "decision"}
+            fields = {"project": "harbour", "rationale": "support capacity", "tags": ["pilot"]}
+            created, failed = await call_envelope(
+                session,
+                "aipcs_record_create",
+                {
+                    **scope,
+                    "record": fields,
+                    "idempotency_key": "create",
+                },
+            )
+            assert not failed
+            record = successful(created)["record"]
+
+        async with async_session(parameters) as session:
+            for filters in ({"project": "harbour"}, {"tags": "pilot"}):
+                found, failed = await call_envelope(
+                    session, "aipcs_record_search", {**scope, "filters": filters}
+                )
+                assert not failed
+                assert successful(found)["records"] == [record]
+            _, failed = await call_envelope(
+                session,
+                "aipcs_record_search",
+                {
+                    **scope,
+                    "filters": {"rationale": "support capacity"},
+                },
+            )
+            assert failed
 
     anyio.run(exercise)
