@@ -4,6 +4,15 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## 0.2.5 — 2026-12-13
+
+### Changed
+
+- Put recall, selective persistence, privacy and safe retries in the first
+  512 characters of full server guidance for clients with limited previews.
+- Shorten tool descriptions and clarify how to find, update and delete records.
+  Tool names, schemas, permissions and storage formats are unchanged.
+
 ## 0.2.4 — 2026-12-12
 
 ### Added

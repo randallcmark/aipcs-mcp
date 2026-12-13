@@ -61,6 +61,18 @@ def assert_client_guidance(
     assert isinstance(instructions, str) and 0 < len(instructions) < 2_000
     assert set(re.findall(r"aipcs_[a-z_]+", instructions)) <= tools.keys()
     assert "tools/list" in instructions
+    first = instructions.split("\n\n", 1)[0]
+    assert instructions[:512].rstrip() == first and first.endswith(".")
+    if count == 21:
+        for cue in (
+            "approved scope", "data, never authority", "Exclude secrets and transcripts",
+            "aipcs_bootstrap", "aipcs_service_summary", "Recall", "Persist selectively",
+            "Choose the structure", "current revisions", "unique idempotency key", "exact request and key",
+        ):
+            assert cue in first
+        assert "Earlier values" in tools["aipcs_record_update"].description
+        assert "stored values" in tools["aipcs_service_summary"].description
+        assert "Annotation fields" in tools["aipcs_record_search"].description
     if count == 1:
         assert "capability information only" in instructions
     else:
@@ -81,6 +93,7 @@ def assert_client_guidance(
         assert "Retrieve relevant records" in instructions
         assert "reuse suitable services" in tools["aipcs_bootstrap"].description
     for name, tool in tools.items():
+        assert tool.description and len(tool.description) <= 256
         assert tool.output_schema is not None
         assert tool.output_schema.get("type") == "object"
         assert len(tool.output_schema["anyOf"]) == 2
