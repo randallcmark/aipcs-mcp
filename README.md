@@ -1,14 +1,61 @@
 # AIPCS
 
 <p align="center">
-  <img src="assets/aipcs-mark.svg" width="112" alt="AIPCS logo">
+  <img src="https://raw.githubusercontent.com/randallcmark/aipcs-mcp/main/assets/aipcs-mark.svg" width="112" alt="AIPCS logo">
 </p>
 
-**AIPCS** is a self-operated, local-first memory primitive server for AI
-agents. An agent defines a relational memory schema; the server supplies a
-stable generic MCP surface for service lifecycle, records, discovery, branches,
-and advisory maintenance. The agent retains ownership of its memory architecture
-as its knowledge grows.
+<!-- mcp-name: io.github.randallcmark/aipcs-mcp -->
+
+**AIPCS gives AI agents a local memory they can organise and evolve.**
+An agent can save a project decision, find it in a fresh session and update
+it as the project changes. It chooses the structure within the boundaries
+you set. AIPCS provides exact search, revision history and a way to evolve
+the schema without an embedding service.
+
+## Try it across two sessions
+
+On macOS or Linux with [uv](https://docs.astral.sh/uv/) installed, add this
+entry to a client that accepts `mcpServers` configuration. It uses Python
+3.14 and starts a local SQLite server over stdio.
+
+```json
+{
+  "mcpServers": {
+    "aipcs": {
+      "command": "uvx",
+      "args": ["--python", "3.14", "aipcs@0.2.6", "serve", "--profile", "sqlite", "--principal-id", "local-agent"]
+    }
+  }
+}
+```
+
+Clients using the same local data directory and principal share memory.
+Only connect trusted clients. The [quickstart](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/quickstart.md)
+shows how to choose a separate directory and run the individual tools.
+
+**First session** — Try a made-up project decision.
+
+> Use AIPCS to remember that Project Harbour will pilot in Leeds because the
+> support team is based there. Choose a structure that will help you find the
+> decision later. Confirm that you saved it.
+
+**Fresh session** — Start a new conversation connected to the same store.
+
+> Check AIPCS for Project Harbour. Where will the pilot run and why?
+> Tell me what you found in the stored record.
+
+Look for a tool call that retrieves the city and its rationale. If that
+worked, try correcting the decision and checking it in another session.
+See [your first useful memory](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md)
+for ways to let the agent manage its own memory as you work.
+
+**Did this save you an explanation?** [Share what happened](https://github.com/randallcmark/aipcs-mcp/issues/new?template=experience.yml),
+including missed recall, extra prompting or a workflow you built on top.
+Please use synthetic examples and leave out transcripts and personal data.
+[Contributions](https://github.com/randallcmark/aipcs-mcp/blob/main/CONTRIBUTING.md)
+are welcome.
+
+## Capabilities
 
 The current source runtime supports:
 

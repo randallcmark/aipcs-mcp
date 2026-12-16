@@ -57,3 +57,17 @@ fixes. There is no response-time SLA, supported backport line, or guaranteed
 release cadence. Planned non-security removals should be announced at least one
 minor release ahead when feasible; immediate changes remain possible for
 security or correctness.
+
+## MCP Registry
+
+When preparing a release, keep the package version, both versions in
+`server.json` and the README installation example in sync. Keep the
+`mcp-name` ownership marker in the packaged README. Verify the manifest with
+`mcp-publisher validate server.json`.
+
+After the annotated release tag and PyPI publication are verified, run
+**Publish MCP Registry entry** manually on the same `main` commit. It checks
+the tag and public PyPI metadata before publishing through GitHub OIDC.
+Verify the new listing in the [official registry](https://registry.modelcontextprotocol.io/?q=aipcs).
+Test the published README configuration with a temporary home and a fresh
+client process. Check that a saved record is discoverable across restarts.
