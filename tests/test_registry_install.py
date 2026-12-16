@@ -28,6 +28,13 @@ def test_registry_matches_public_installation() -> None:
     assert block
     install = json.loads(block[1])["mcpServers"]["aipcs"]
 
+    plugin = json.loads((ROOT / "plugin.json").read_text())
+    config = json.loads((ROOT / "mcp.json").read_text())
+    assert plugin["version"] == __version__
+    assert plugin["repository"] == manifest["repository"]["url"]
+    assert plugin["name"] == package["identifier"]
+    assert config["mcpServers"] == {plugin["name"]: {"type": "stdio", **install}}
+
     def args(key: str) -> list[str]:
         return [arg[field] for arg in package[key] for field in ("name", "value") if field in arg]
 
