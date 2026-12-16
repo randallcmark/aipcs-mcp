@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.randallcmark/aipcs-mcp",
+  "title": "AIPCS",
+  "description": "Local-first agent memory with evolving schemas, exact recall and revision history across sessions.",
+  "repository": {
+    "url": "https://github.com/randallcmark/aipcs-mcp",
+    "source": "github"
+  },
+  "version": "0.2.6",
+  "websiteUrl": "https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "aipcs",
+      "version": "0.2.6",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--python",
+          "value": "3.14"
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "serve"
+        },
+        {
+          "type": "named",
+          "name": "--profile",
+          "value": "sqlite"
+        },
+        {
+          "type": "named",
+          "name": "--principal-id",
+          "value": "local-agent"
+        }
+      ]
+    }
+  ]
+}
