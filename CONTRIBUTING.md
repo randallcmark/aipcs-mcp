@@ -51,6 +51,8 @@ homelab, or production database.
 - Keep storage-specific SQL and filesystem behavior behind adapter ports.
 - Add tests and update public documentation for behavior or compatibility
   changes.
+- When changing what an agent sees, consider [context cost](docs/context-review.md)
+  alongside the value of recall and persistence.
 - Use synthetic fixtures only.
 
 Never commit databases, WAL/SHM files, exports, snapshots, transcripts,

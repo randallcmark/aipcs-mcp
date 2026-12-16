@@ -112,7 +112,11 @@ async def send_line(raw: RawProcess, payload: object | bytes) -> None:
 
 
 async def read_json_until_id(raw: RawProcess, request_id: int) -> dict[str, Any]:
-    """Read JSON lines until the matching response, ignoring notifications."""
+    return json.loads(await read_response_line(raw, request_id))
+
+
+async def read_response_line(raw: RawProcess, request_id: int) -> bytes:
+    """Preserve the matching wire bytes, excluding the stdio newline."""
 
     with anyio.fail_after(5):
         while True:
@@ -124,7 +128,7 @@ async def read_json_until_id(raw: RawProcess, request_id: int) -> dict[str, Any]
             except json.JSONDecodeError:
                 continue
             if isinstance(value, dict) and value.get("id") == request_id:
-                return value
+                return line
 
 
 async def read_available(stream: anyio.abc.ByteReceiveStream) -> bytes:
@@ -160,7 +164,7 @@ async def close_process(raw: RawProcess) -> tuple[bytes, bytes]:
     return stdout, stderr
 
 
-async def raw_initialize(raw: RawProcess) -> None:
+async def raw_initialize(raw: RawProcess) -> dict[str, Any]:
     """Perform the fixed public JSON-RPC initialization sequence."""
 
     await send_line(
@@ -179,6 +183,7 @@ async def raw_initialize(raw: RawProcess) -> None:
     response = await read_json_until_id(raw, 1)
     assert "result" in response
     await send_line(raw, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+    return response["result"]
 
 
 def assert_no_secrets(value: object, *secrets: str) -> None:
