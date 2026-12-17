@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "aipcs": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--python",
+        "3.14",
+        "aipcs@0.2.6",
+        "serve",
+        "--profile",
+        "sqlite",
+        "--principal-id",
+        "local-agent",
+        "--sqlite-data-root",
+        "${PLUGIN_DATA}/aipcs"
+      ]
+    }
+  }
+}
