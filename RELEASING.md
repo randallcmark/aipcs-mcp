@@ -61,7 +61,8 @@ security or correctness.
 ## MCP Registry
 
 When preparing a release, keep the package version, both versions in
-`server.json` and the README installation example in sync. Keep the
+`server.json`, the version in `plugin.json`, the `uvx` pin in `mcp.json`
+and the README installation example in sync. Keep the
 `mcp-name` ownership marker in the packaged README. Verify the manifest with
 `mcp-publisher validate server.json`.
 

@@ -82,6 +82,17 @@ every service for that listener's configured principal.
 
 Copyright 2026 Mark Randall. Licensed under [Apache-2.0](LICENSE).
 
+## Client installation options
+
+Clients that support [Agent Plugins](https://agent-plugins.org/) can use
+the repository root as a plugin. Review [plugin.json](https://github.com/randallcmark/aipcs-mcp/blob/main/plugin.json)
+and [mcp.json](https://github.com/randallcmark/aipcs-mcp/blob/main/mcp.json)
+before enabling it. This starts the same local SQLite server as the example
+above. Choose one installation method to avoid duplicate tool entries.
+
+Find AIPCS in the [Glama MCP server directory](https://glama.ai/mcp/servers/randallcmark/aipcs-mcp).
+The local installation works without a directory account.
+
 ## Installation and isolated invocation
 
 Run the packaged command in an isolated environment:
