@@ -33,7 +33,7 @@ jobs:
           package_version="$(python -c 'from pathlib import Path; namespace = {}; exec(Path("src/aipcs_mcp/__init__.py").read_text(encoding="utf-8"), namespace); print(namespace["__version__"])')"
           test "$RELEASE_TAG" = "v$package_version"
       - run: uv build
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: aipcs-distributions
           path: dist/
@@ -56,4 +56,4 @@ jobs:
           name: aipcs-distributions
           path: dist/
       - name: Publish package distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
