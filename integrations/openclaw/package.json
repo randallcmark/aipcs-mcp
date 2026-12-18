@@ -1,0 +1,32 @@
+{
+  "name": "@randallcmark/aipcs-openclaw",
+  "version": "0.1.0",
+  "description": "Structured local project memory with field-based recall and revision history.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/randallcmark/aipcs-mcp.git",
+    "directory": "integrations/openclaw"
+  },
+  "files": [
+    "openclaw.plugin.json",
+    "index.js",
+    "launch.mjs",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "openclaw": {
+    "extensions": [
+      "./index.js"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.12.14",
+      "minGatewayVersion": "2026.12.14"
+    },
+    "build": {
+      "openclawVersion": "2026.12.14"
+    }
+  }
+}

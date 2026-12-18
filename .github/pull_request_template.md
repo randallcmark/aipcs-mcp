@@ -9,6 +9,8 @@ Closes #
 ## Validation
 
 <!-- List the commands or checks you ran. -->
+<!-- If MCP content changed, did the benefit to recall or persistence justify
+     the context cost? See docs/context-review.md for optional measurements. -->
 
 ## Checklist
 
