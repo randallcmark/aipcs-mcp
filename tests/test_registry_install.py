@@ -1,0 +1,121 @@
+"""SYNTHETIC_FIXTURE. Synthetic fixture provenance: public local install example."""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+import anyio
+import pytest
+from fixtures import valid_manifest
+from mcp import StdioServerParameters
+from stdio_helpers import ROOT, async_session, call_envelope, successful
+
+from aipcs_mcp import __version__
+
+
+def test_registry_matches_public_installation() -> None:
+    manifest = json.loads((ROOT / "server.json").read_text())
+    readme = (ROOT / "README.md").read_text()
+    assert f"<!-- mcp-name: {manifest['name']} -->" in readme
+    assert (ROOT / ".github/ISSUE_TEMPLATE/experience.yml").is_file()
+    (package,) = manifest["packages"]
+    assert manifest["version"] == package["version"] == __version__
+    assert package["registryType"] == "pypi" and package["identifier"] == "aipcs"
+    assert package["transport"] == {"type": "stdio"}
+    block = re.search(r"```json\n(.*?)\n```", readme, re.DOTALL)
+    assert block
+    install = json.loads(block[1])["mcpServers"]["aipcs"]
+
+    plugin = json.loads((ROOT / "plugin.json").read_text())
+    config = json.loads((ROOT / "mcp.json").read_text())
+    assert plugin["version"] == __version__
+    assert plugin["repository"] == manifest["repository"]["url"]
+    assert plugin["name"] == package["identifier"]
+    assert config["mcpServers"] == {plugin["name"]: {"type": "stdio", **install}}
+
+    def args(key: str) -> list[str]:
+        return [arg[field] for arg in package[key] for field in ("name", "value") if field in arg]
+
+    assert install["command"] == package["runtimeHint"] == "uvx"
+    assert install["args"] == [
+        *args("runtimeArguments"),
+        f"aipcs@{__version__}",
+        *args("packageArguments"),
+    ]
+
+
+@pytest.mark.requires_sqlite
+def test_registry_server_recalls_from_default_store_after_restart(tmp_path: Path) -> None:
+    # Use an isolated home and run the checkout without downloading a package in CI.
+    home = tmp_path.resolve()
+    home.chmod(0o700)
+    package = json.loads((ROOT / "server.json").read_text())["packages"][0]
+    args = [
+        arg[field]
+        for arg in package["packageArguments"]
+        for field in ("name", "value")
+        if field in arg
+    ]
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "aipcs_mcp", *args],
+        cwd=ROOT,
+        env={
+            "HOME": str(home),
+            "XDG_DATA_HOME": str(home),
+            "PYTHONPATH": str(ROOT / "src"),
+            "PATH": os.environ.get("PATH", ""),
+            "PYTHONDONTWRITEBYTECODE": "1",
+        },
+    )
+
+    async def exercise() -> None:
+        async def call(name, **kwargs):
+            response, failed = await call_envelope(session, "aipcs_" + name, kwargs)
+            assert not failed
+            return successful(response)
+
+        async with async_session(params) as session:
+            assert (await call("bootstrap"))["services"] == []
+            service = await call(
+                "service_seed",
+                domain_name="projects",
+                domain_class="project_memory",
+                intent_description="Track synthetic project decisions.",
+                idempotency_key="registry-seed",
+            )
+            scope = {"service_id": service["service_id"]}
+            manifest = valid_manifest()
+            manifest["entities"][0]["attributes"].append({"name": "decision", "type": "string"})
+            designed = await call(
+                "service_design", **scope, schema=manifest, idempotency_key="registry-design"
+            )
+            await call(
+                "service_materialise",
+                **scope,
+                expected_service_revision=designed["service_revision"],
+                expected_schema_version=designed["schema_version"],
+                idempotency_key="registry-materialise",
+            )
+            await call(
+                "record_create",
+                **scope,
+                entity_name="project",
+                record={"title": "Harbour", "decision": "Leeds has local support."},
+                idempotency_key="registry-create",
+            )
+
+        async with async_session(params) as session:
+            (recalled,) = (await call("bootstrap"))["services"]
+            results = await call(
+                "record_search",
+                service_id=recalled["service_id"],
+                entity_name="project",
+                filters={"title": "Harbour"},
+            )
+            (record,) = results["records"]
+            assert record["fields"]["decision"] == "Leeds has local support."
+
+    anyio.run(exercise)

@@ -1,0 +1,37 @@
+name: Share your experience
+description: Tell us what changed across sessions, what got in the way or what you built.
+title: "Feedback on "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Use a made-up example. Leave out private memories,
+        transcripts, secrets, logs and identifying paths. Report suspected
+        vulnerabilities [privately](https://github.com/randallcmark/aipcs-mcp/security/advisories).
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What were you trying to do and what happened?
+      description: Did the next session pick up where you left off? Did you have to repeat yourself? One example is enough.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Which client and setup did you use?
+      placeholder: For example, a local stdio client on Linux with SQLite
+  - type: dropdown
+    id: recall
+    attributes:
+      label: How did recall happen?
+      options:
+        - The agent recalled relevant information on its own
+        - I prompted the agent to check memory
+        - Recall missed something or returned outdated information
+        - I could not get set up
+        - I tried something else
+  - type: textarea
+    id: next
+    attributes:
+      label: What would you change or share?
+      description: Describe a workflow, integration, extension or improvement you would find useful.
