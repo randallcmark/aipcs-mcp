@@ -4,6 +4,18 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## 0.2.6 — 2026-12-16
+
+### Added
+
+- Describe a local SQLite installation in MCP Registry metadata and include
+  the PyPI package ownership marker.
+- Add a two-session memory exercise and a public feedback form for setup,
+  recall and integration experiences.
+
+Tool definitions, storage formats and CLI defaults are unchanged. No migration
+is required.
+
 ## 0.2.5 — 2026-12-13
 
 ### Changed

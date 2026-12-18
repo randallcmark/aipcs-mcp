@@ -1,0 +1,32 @@
+{
+  "id": "aipcs-openclaw",
+  "name": "AIPCS Structured Memory",
+  "description": "Save, revise and recall structured decisions with revision history.",
+  "categories": [
+    "memory"
+  ],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "mcpServers": {
+    "aipcs-structured": {
+      "transport": "stdio",
+      "command": "node",
+      "args": [
+        "./launch.mjs"
+      ]
+    }
+  },
+  "backupResources": [
+    {
+      "disposition": "include",
+      "scope": "state",
+      "relativePath": "aipcs-openclaw"
+    }
+  ],
+  "recommendedPrompts": [
+    "Save this project decision with its rationale, then recall the current revision in a fresh session."
+  ]
+}

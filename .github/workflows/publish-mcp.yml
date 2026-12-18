@@ -1,0 +1,43 @@
+name: Publish MCP Registry entry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'randallcmark/aipcs-mcp'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check the published package and release commit
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' server.json)
+          name=$(jq -er '.name' server.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$name" = io.github.randallcmark/aipcs-mcp
+          tag_commit=$(git ls-remote https://github.com/randallcmark/aipcs-mcp.git "refs/tags/v$version^{}" | cut -f1)
+          test "$tag_commit" = "$GITHUB_SHA"
+          curl -fsSL --retry 3 "https://pypi.org/pypi/aipcs/$version/json" |
+            jq -e --arg marker "mcp-name: $name" '.info.description | contains($marker)'
+      - name: Download the pinned publisher and verify its release digest
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o publisher.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.33/mcp-publisher_linux_amd64.tar.gz
+          echo '826bc9bcb14468966d32860c3009b1f47457ada2a07315d33e7a48efebb423d2  publisher.tar.gz' | sha256sum -c -
+          tar xzf publisher.tar.gz mcp-publisher
+      - name: Validate and publish with GitHub OIDC
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

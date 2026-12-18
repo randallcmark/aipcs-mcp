@@ -1,0 +1,18 @@
+# AIPCS for Hermes
+
+AIPCS adds local, structured project memory through MCP. Save a decision with its own fields, revise it, then retrieve the current value and earlier revisions in a fresh session. It runs alongside Hermes's built-in memory and does not replace it.
+
+## Requirements
+
+- Linux or macOS, with a current Hermes release that supports portable Agent Plugins v1 stdio packages.
+- Astral `uvx` on the Hermes process's PATH, plus access to Python 3.14 and PyPI for the first launch. The AIPCS SQLite backend requires a Python build linked against SQLite 3.51.3 or newer and a local filesystem.
+
+## What runs and where data goes
+
+Hermes launches `uvx` over stdio with an argument list, not a shell. It uses a pinned AIPCS 0.2.6 package, with Python 3.14. If not cached or installed, uv can fetch the Python runtime, package and Python dependencies from their distribution sources. The package does not update its own files or require account credentials. It starts no network listener. The SQLite store uses a private child of Hermes's profile-scoped plugin data directory (`${PLUGIN_DATA}/aipcs`) with the `local-agent` principal. OpenClaw, other Hermes profiles, and a separately configured AIPCS client do not share this store by default. Python and package caches live in the operator's configured uv cache locations.
+
+AIPCS exposes explicit read and mutation tools, including deletion. This bundle adds no turn hook, automatic transcript capture, external memory service or automatic recall. Use tool policy appropriate for the profile and only retain data intended for that profile.
+
+## Try a first memory
+
+After enabling the plugin, ask Hermes to save a synthetic project decision, e.g. “For Harbour, record that the review cap is 10 and the reason is to make review manageable.” Then revise it to 15 with a new rationale. In a new session under the same Hermes profile, ask for the current decision, the previous value and revision evidence. See the [AIPCS first-memory guide](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md) for how explicit save and recall work.
