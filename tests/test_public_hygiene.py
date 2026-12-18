@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 import tomllib
@@ -21,6 +22,15 @@ SPEC.loader.exec_module(hygiene)
 
 def reasons(path: str, data: bytes = b"safe", *, symlink: bool = False) -> list[str]:
     return hygiene.violations_for_blob(PurePosixPath(path), data, is_symlink=symlink)
+
+
+def test_codeql_steps_share_one_pinned_commit() -> None:
+    workflow = (ROOT / ".github/workflows/codeql.yml").read_text()
+    steps = re.findall(r"uses:\s*github/codeql-action/([^@\s]+)@([^\s]+)", workflow)
+    assert {"init", "analyze"} <= {name for name, _ in steps}
+    refs = {ref for _, ref in steps}
+    assert len(refs) == 1, "Update all CodeQL steps together"
+    assert re.fullmatch(r"[0-9a-f]{40}", next(iter(refs)))
 
 
 def test_package_metadata_and_normal_tree() -> None:

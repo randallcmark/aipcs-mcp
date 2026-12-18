@@ -10,3 +10,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # CodeQL init and analyze exchange version-specific configuration.
+    groups:
+      codeql:
+        patterns:
+          - "github/codeql-action/*"
+      codeql-security:
+        applies-to: security-updates
+        patterns:
+          - "github/codeql-action/*"
