@@ -67,8 +67,13 @@ and the README installation example in sync. Keep the
 `mcp-publisher validate server.json`.
 
 After the annotated release tag and PyPI publication are verified, run
-**Publish MCP Registry entry** manually on the same `main` commit. It checks
-the tag and public PyPI metadata before publishing through GitHub OIDC.
+**Publish MCP Registry entry** manually on `main`. The workflow uses the version
+in `server.json`. The annotated release tag must be in the history of `main`
+and the manifest must match that release byte for byte. Later unrelated commits
+are fine. The workflow checks for a successful **Publish to PyPI** release run
+on that tag and commit, then checks the package and ownership marker on PyPI
+before publishing through GitHub OIDC. If the manifest has changed, use the
+next verified release for the new entry.
 Verify the new listing in the [official registry](https://registry.modelcontextprotocol.io/?q=aipcs).
 Test the published README configuration with a temporary home and a fresh
 client process. Check that a saved record is discoverable across restarts.
