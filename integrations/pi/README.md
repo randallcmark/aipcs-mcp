@@ -10,9 +10,17 @@ the server. A short skill helps the agent choose what to recall and save.
 Use Pi with native MCP server registration (tested on Pi 1.9.0), macOS or
 Linux, and [uv](https://docs.astral.sh/uv/) with `uvx` on your PATH.
 
+From the root of a local AIPCS checkout, run `pi install ./integrations/pi`.
+For a fresh checkout, choose a directory you plan to keep and run:
+
 ```sh
-pi install npm:@randallcmark/pi-aipcs
+git clone --depth 1 https://github.com/randallcmark/aipcs-mcp.git
+cd aipcs-mcp
+pi install ./integrations/pi
 ```
+
+Pi loads the extension from that directory. Keep the checkout in place
+and review changes before updating it.
 
 Start Pi or run `/reload`. Look for `aipcs` in `/mcp`. If a server with
 that name already exists in your MCP configuration, Pi uses your entry first.
@@ -45,8 +53,8 @@ without automatically saving conversations or injecting stored records.
 - Connected tools can read, write and delete records. Use trusted projects
   and appropriate Pi permission controls. Recalled content can reach your
   model provider. Keep credentials and sensitive material out of memory.
-- Run `pi remove npm:@randallcmark/pi-aipcs` and reload to remove the package.
-  This leaves the SQLite data in place.
+- Run `pi remove ./integrations/pi` from the same checkout and reload to
+  remove the package. This leaves the SQLite data in place.
 
 If connection fails, check `uvx --version`, first-use network access and the
 server error in `/mcp`. Pi's shell command `pi mcp list` checks configured
