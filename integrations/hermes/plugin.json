@@ -13,5 +13,14 @@
     "agent-memory",
     "sqlite",
     "mcp"
-  ]
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "aipcs": {
+          "trust": "untrusted"
+        }
+      }
+    }
+  }
 }
