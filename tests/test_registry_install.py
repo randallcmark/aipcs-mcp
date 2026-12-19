@@ -46,6 +46,15 @@ def test_registry_matches_public_installation() -> None:
     ]
 
 
+def test_hermes_applies_approval_policy_to_packaged_server() -> None:
+    bundle = ROOT / "integrations" / "hermes"
+    plugin = json.loads((bundle / "plugin.json").read_text())
+    config = json.loads((bundle / "mcp.json").read_text())
+    servers = plugin["extensions"]["com.nousresearch.hermes"]["servers"]
+    assert set(config["mcpServers"]) == {"aipcs"}
+    assert servers["aipcs"]["trust"] == "untrusted"
+
+
 @pytest.mark.requires_sqlite
 def test_registry_server_recalls_from_default_store_after_restart(tmp_path: Path) -> None:
     # Use an isolated home and run the checkout without downloading a package in CI.
