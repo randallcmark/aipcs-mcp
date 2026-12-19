@@ -1,0 +1,55 @@
+# AIPCS for Pi
+
+Remember why a project decision changed, even after starting a fresh Pi
+session. AIPCS gives your agent a local SQLite store with exact field lookup,
+revision history and schemas it can evolve. Pi's native MCP support connects
+the server. A short skill helps the agent choose what to recall and save.
+
+## Install
+
+Use Pi with native MCP server registration (tested on Pi 1.9.0), macOS or
+Linux, and [uv](https://docs.astral.sh/uv/) with `uvx` on your PATH.
+
+```sh
+pi install npm:@randallcmark/pi-aipcs
+```
+
+Start Pi or run `/reload`. Look for `aipcs` in `/mcp`. If a server with
+that name already exists in your MCP configuration, Pi uses your entry first.
+Check its data location before saving anything. The package leaves that
+configuration alone.
+
+## Try a decision across sessions
+
+1. In Pi, try **“Use AIPCS to remember that Harbour will pilot in Leeds
+   because the support team is there. Choose a useful structure.”**
+2. Start a fresh session in the same Pi profile. Ask **“Check AIPCS for
+   Harbour. Where is the pilot and why?”** Look for a record lookup.
+3. Tell Pi **“We've moved the pilot to York for transport links. Update the
+   decision in AIPCS.”** In another session, ask for the current choice and
+   the previous one with evidence from its history.
+
+The optional `/skill:aipcs` command brings the memory guidance into context.
+The agent chooses when to act on it. The extension registers the server
+without automatically saving conversations or injecting stored records.
+
+## Data and permissions
+
+- Pi launches `uvx` over stdio with Python 3.14 and `aipcs@0.2.6`. First use
+  can download Python and dependencies. The Python build needs SQLite 3.51.3
+  or newer. Use a local filesystem.
+- The default store is `~/.pi/agent/aipcs` under your Pi agent directory,
+  with principal `pi-agent`. All projects in that profile share it. Use a
+  separate agent directory to keep unrelated work apart. A customised
+  `mcp.json` entry may point elsewhere.
+- Connected tools can read, write and delete records. Use trusted projects
+  and appropriate Pi permission controls. Recalled content can reach your
+  model provider. Keep credentials and sensitive material out of memory.
+- Run `pi remove npm:@randallcmark/pi-aipcs` and reload to remove the package.
+  This leaves the SQLite data in place.
+
+If connection fails, check `uvx --version`, first-use network access and the
+server error in `/mcp`. Pi's shell command `pi mcp list` checks configured
+servers without loading extensions.
+
+[Share a synthetic example of what worked or needed prompting](https://github.com/randallcmark/aipcs-mcp/issues/new?template=experience.yml).
