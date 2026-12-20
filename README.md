@@ -85,7 +85,7 @@ Copyright 2026 Mark Randall. Licensed under [Apache-2.0](LICENSE).
 ## Client installation options
 
 For [Pi](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/pi),
-run `pi install ./integrations/pi` from a local checkout and start a new session.
+run `pi install npm:@randallcmark/pi-aipcs` and start a new session.
 The package registers AIPCS through Pi's native MCP support and adds
 a memory skill. By default it uses a separate SQLite store under the Pi
 agent directory, shared across projects in that profile.
