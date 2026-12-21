@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -16,6 +15,7 @@ from pydantic import (
     model_validator,
 )
 
+from .errors import PublicValidationError
 from .numeric_domain import is_exact_number, is_signed_64_integer
 
 MAX_ENTITIES = 32
@@ -77,33 +77,65 @@ class AttributeDefinition(PublicModel):
     @model_validator(mode="after")
     def validate_type_metadata(self) -> AttributeDefinition:
         if self.primary_key and not self.required:
-            raise ValueError("Primary-key attributes must be required.")
+            raise PublicValidationError(
+                "invalid_primary_key",
+                "Only the required id field can be the primary key.",
+                "Set required on id and omit primary_key on other fields.",
+                "primary_key",
+            )
         if self.allowed_values is not None:
             typed_values = [(type(value), value) for value in self.allowed_values]
             if len(typed_values) != len(set(typed_values)):
-                raise ValueError("allowed_values must not contain duplicates.")
+                raise PublicValidationError(
+                    "duplicate_allowed_value",
+                    "allowed_values must be distinct.",
+                    "Remove duplicate entries.",
+                    "allowed_values",
+                )
             if self.type == "number" and any(
-                type(value) is float and not is_exact_number(value)
-                for value in self.allowed_values
+                type(value) is float and not is_exact_number(value) for value in self.allowed_values
             ):
-                raise ValueError("Numeric allowed_values must be finite.")
+                raise PublicValidationError(
+                    "invalid_value", "Numeric allowed_values must be finite."
+                )
             if not all(
                 _allowed_value_matches_type(value, self.type) for value in self.allowed_values
             ):
-                raise ValueError(
-                    "allowed_values must contain values compatible with the attribute type."
+                raise PublicValidationError(
+                    "incompatible_allowed_values",
+                    "allowed_values must be compatible with the attribute type.",
+                    "Omit allowed_values for uuid and datetime."
+                    if self.type in ("uuid", "datetime")
+                    else "Use individual strings."
+                    if self.type == "string_list"
+                    else f"Use only {self.type} values.",
+                    "allowed_values",
                 )
             if any(
                 isinstance(value, str) and (not value or len(value) > 96)
                 for value in self.allowed_values
             ):
-                raise ValueError("String allowed_values must contain 1 to 96 characters.")
+                raise PublicValidationError(
+                    "invalid_length", "String allowed_values must contain 1 to 96 characters."
+                )
             if any(type(value) is str and "\x00" in value for value in self.allowed_values):
-                raise ValueError("String allowed_values must not contain NUL characters.")
+                raise PublicValidationError(
+                    "invalid_value", "String allowed_values must not contain NUL characters."
+                )
         if self.retrieval_mode == "membership" and self.type != "string_list":
-            raise ValueError("membership retrieval_mode requires a string_list attribute.")
+            raise PublicValidationError(
+                "membership_requires_string_list",
+                "membership requires string_list.",
+                "Omit retrieval_mode for exact scalar lookup.",
+                "retrieval_mode",
+            )
         if self.retrieval_mode == "annotation" and self.type != "string":
-            raise ValueError("annotation retrieval_mode requires a string attribute.")
+            raise PublicValidationError(
+                "annotation_requires_string",
+                "annotation requires a string and disables search.",
+                "Omit retrieval_mode for scalars or use membership for string_list search.",
+                "retrieval_mode",
+            )
         return self
 
 
@@ -116,35 +148,45 @@ class EntityDefinition(PublicModel):
 
     @model_validator(mode="after")
     def validate_server_managed_fields(self) -> EntityDefinition:
-        names = [attribute.name for attribute in self.attributes]
-        duplicates = [name for name, count in Counter(names).items() if count > 1]
-        if duplicates:
-            raise ValueError(
-                f"Entity attributes must be unique; duplicate names: {', '.join(duplicates)}."
-            )
-        by_name = {attribute.name: attribute for attribute in self.attributes}
+        by_name = {}
+        for i, attribute in enumerate(self.attributes):
+            if attribute.name in by_name:
+                raise PublicValidationError(
+                    "duplicate_attribute",
+                    "Attribute names must be unique within an entity.",
+                    "Rename or remove the duplicate.",
+                    "attributes",
+                    i,
+                    "name",
+                )
+            by_name[attribute.name] = attribute
         for name, expected in SERVER_MANAGED_FIELDS.items():
             actual = by_name.get(name)
-            if actual is None:
-                raise ValueError(f"Entity must declare server-managed field {name!r}.")
             if (
-                actual.type != expected["type"]
+                actual is None
+                or actual.type != expected["type"]
                 or actual.required is not expected["required"]
                 or actual.primary_key is not expected["primary_key"]
                 or actual.description is not None
                 or actual.allowed_values is not None
                 or actual.retrieval_mode is not None
             ):
-                raise ValueError(
-                    f"Server-managed field {name!r} does not match its required declaration."
+                raise PublicValidationError(
+                    "managed_attribute",
+                    f"Declare {name} as a required {expected['type']} field.",
+                    "Use primary_key only for id. Omit other metadata.",
+                    "attributes",
                 )
-        unexpected_primary_keys = [
-            attribute.name
-            for attribute in self.attributes
-            if attribute.primary_key and attribute.name != "id"
-        ]
-        if unexpected_primary_keys:
-            raise ValueError("The server-managed id field is the only supported primary key.")
+        for i, attribute in enumerate(self.attributes):
+            if attribute.primary_key and attribute.name != "id":
+                raise PublicValidationError(
+                    "invalid_primary_key",
+                    "id is the only supported primary key.",
+                    "Remove primary_key from this field.",
+                    "attributes",
+                    i,
+                    "primary_key",
+                )
         return self
 
 
@@ -171,7 +213,12 @@ class IndexDefinition(PublicModel):
     @model_validator(mode="after")
     def validate_distinct_fields(self) -> IndexDefinition:
         if len(self.fields) != len(set(self.fields)):
-            raise ValueError("Index fields must not contain duplicates.")
+            raise PublicValidationError(
+                "duplicate_field",
+                "Index fields must be distinct.",
+                "Remove duplicate fields.",
+                "fields",
+            )
         return self
 
 
@@ -188,7 +235,12 @@ class MigrationHistoryEntry(PublicModel):
     @model_validator(mode="after")
     def validate_version_direction(self) -> MigrationHistoryEntry:
         if self.to_schema_version <= self.from_schema_version:
-            raise ValueError("Migration history must advance schema_version.")
+            raise PublicValidationError(
+                "invalid_value",
+                "Migration history must advance schema_version.",
+                "Set to_schema_version one above from_schema_version.",
+                "to_schema_version",
+            )
         return self
 
 
@@ -215,40 +267,59 @@ class ManifestV2(PublicModel):
     def validate_references(self) -> ManifestV2:
         expected_history_length = self.schema_version - 1
         if len(self.migration_history) != expected_history_length:
-            raise ValueError(
-                "migration_history must contain exactly one entry per schema transition "
-                "from version 1."
+            raise PublicValidationError(
+                "invalid_value",
+                "migration_history needs one entry per schema transition.",
+                "Start at schema_version 1 with empty history. Append one entry per evolution.",
+                "migration_history",
             )
         for expected_from, entry in enumerate(self.migration_history, start=1):
             if (
                 entry.from_schema_version != expected_from
                 or entry.to_schema_version != expected_from + 1
             ):
-                raise ValueError(
-                    "migration_history must advance continuously one version at a time from "
-                    "version 1."
+                raise PublicValidationError(
+                    "invalid_value",
+                    "migration_history must advance one version at a time.",
+                    "Use consecutive transitions starting at version 1.",
+                    "migration_history",
+                    expected_from - 1,
                 )
 
         entities = {entity.name: entity for entity in self.entities}
         if len(entities) != len(self.entities):
-            raise ValueError("Entity names must be unique.")
+            raise PublicValidationError("duplicate_name", "Entity names must be unique.")
         if any(_is_sqlite_reserved(name) for name in entities):
-            raise ValueError("Entity names must not use SQLite-reserved names.")
+            raise PublicValidationError(
+                "reserved_name",
+                "Entity names must not use SQLite-reserved names.",
+                "Choose a name without the sqlite_ prefix.",
+                "entities",
+            )
         relation_names = [relationship.name for relationship in self.relationships]
         index_names = [index.name for index in self.indices]
         if len(relation_names) != len(set(relation_names)):
-            raise ValueError("Relationship names must be unique.")
+            raise PublicValidationError("duplicate_name", "Relationship names must be unique.")
         if len(index_names) != len(set(index_names)):
-            raise ValueError("Index names must be unique.")
+            raise PublicValidationError("duplicate_name", "Index names must be unique.")
         if any(_is_sqlite_reserved(name) for name in index_names):
-            raise ValueError("Index names must not use SQLite-reserved names.")
+            raise PublicValidationError(
+                "reserved_name",
+                "Index names must not use SQLite-reserved names.",
+                "Choose a name without the sqlite_ prefix.",
+                "indices",
+            )
         if set(entities).intersection(index_names):
-            raise ValueError("Entity and index names must not collide.")
+            raise PublicValidationError(
+                "duplicate_name", "Entity and index names must not collide."
+            )
         index_definitions = [
             (index.entity, tuple(index.fields), index.unique) for index in self.indices
         ]
         if len(index_definitions) != len(set(index_definitions)):
-            raise ValueError("Duplicate index definitions are not allowed.")
+            raise PublicValidationError(
+                "duplicate_definition", "Duplicate index definitions are not allowed."
+            )
         relationship_definitions = [
             (
                 relationship.from_.entity,
@@ -260,49 +331,95 @@ class ManifestV2(PublicModel):
             for relationship in self.relationships
         ]
         if len(relationship_definitions) != len(set(relationship_definitions)):
-            raise ValueError("Duplicate relationship definitions are not allowed.")
+            raise PublicValidationError(
+                "duplicate_definition", "Duplicate relationship definitions are not allowed."
+            )
         relationship_sources = [
             (relationship.from_.entity, relationship.from_.field)
             for relationship in self.relationships
         ]
         if len(relationship_sources) != len(set(relationship_sources)):
-            raise ValueError("Relationship source endpoints must be unique.")
+            raise PublicValidationError(
+                "duplicate_definition", "Relationship source endpoints must be unique."
+            )
         facet_definitions = [(facet.entity, facet.field) for facet in self.discovery_facets]
         if len(facet_definitions) != len(set(facet_definitions)):
-            raise ValueError("Duplicate discovery facets are not allowed.")
-        for facet in self.discovery_facets:
-            _attribute_for(entities, facet.entity, facet.field, "Discovery facet")
-        for index in self.indices:
-            for field in index.fields:
-                attribute = _attribute_for(entities, index.entity, field, "Index")
+            raise PublicValidationError(
+                "duplicate_definition", "Duplicate discovery facets are not allowed."
+            )
+        for i, facet in enumerate(self.discovery_facets):
+            _attribute_for(entities, facet.entity, facet.field, "discovery_facets", i)
+        for i, index in enumerate(self.indices):
+            for j, field in enumerate(index.fields):
+                attribute = _attribute_for(
+                    entities, index.entity, field, "indices", i, field_index=j
+                )
                 if attribute.type == "string_list":
-                    raise ValueError("Indexes cannot target string_list fields.")
+                    raise PublicValidationError(
+                        "string_list_not_indexable",
+                        "Indexes cannot target string_list.",
+                        "Remove this index. For list search use membership on the attribute.",
+                        "indices",
+                        i,
+                        "fields",
+                        j,
+                    )
         required_relationship_edges: set[tuple[str, str]] = set()
-        for relationship in self.relationships:
+        for i, relationship in enumerate(self.relationships):
             source = _attribute_for(
-                entities, relationship.from_.entity, relationship.from_.field, "Relationship source"
+                entities,
+                relationship.from_.entity,
+                relationship.from_.field,
+                "relationships",
+                i,
+                "from",
             )
             target = _attribute_for(
-                entities, relationship.to.entity, relationship.to.field, "Relationship target"
+                entities, relationship.to.entity, relationship.to.field, "relationships", i, "to"
             )
             if source.primary_key or relationship.from_.field in SERVER_MANAGED_FIELDS:
-                raise ValueError(
-                    "Relationship sources must be agent-declared non-primary-key fields."
+                raise PublicValidationError(
+                    "invalid_relationship_source",
+                    "Relationship sources must be agent-declared non-primary-key fields.",
+                    "Use a domain uuid attribute.",
+                    "relationships",
+                    i,
+                    "from",
+                    "field",
                 )
             if source.type != "uuid":
-                raise ValueError("Relationship source fields must have type uuid.")
+                raise PublicValidationError(
+                    "invalid_relationship_source",
+                    "Relationship sources require a uuid field.",
+                    "Declare a uuid attribute on the source entity.",
+                    "relationships",
+                    i,
+                    "from",
+                    "field",
+                )
             if relationship.to.field != "id" or target.type != "uuid" or not target.primary_key:
-                raise ValueError("Relationships may target only the automatic id primary key.")
+                raise PublicValidationError(
+                    "invalid_relationship_target",
+                    "Relationships must reference the target id.",
+                    "Set the target field to id.",
+                    "relationships",
+                    i,
+                    "to",
+                    "field",
+                )
             if relationship.from_ == relationship.to:
                 raise ValueError(
                     "A relationship may not use the identical source and target field."
                 )
             if source.required:
-                required_relationship_edges.add(
-                    (relationship.from_.entity, relationship.to.entity)
-                )
+                required_relationship_edges.add((relationship.from_.entity, relationship.to.entity))
         if _has_directed_cycle(required_relationship_edges):
-            raise ValueError("Required relationship edges must not contain a directed cycle.")
+            raise PublicValidationError(
+                "relationship_cycle",
+                "Required relationships form a directed cycle.",
+                "Remove an edge or make a source field optional.",
+                "relationships",
+            )
         return self
 
     def to_public_dict(self) -> dict[str, object]:
@@ -312,15 +429,32 @@ class ManifestV2(PublicModel):
 
 
 def _attribute_for(
-    entities: dict[str, EntityDefinition], entity_name: str, field_name: str, label: str
+    entities: dict[str, EntityDefinition],
+    entity_name: str,
+    field_name: str,
+    *location: str | int,
+    field_index: int | None = None,
 ) -> AttributeDefinition:
     entity = entities.get(entity_name)
     if entity is None:
-        raise ValueError(f"{label} refers to unknown entity {entity_name!r}.")
+        raise PublicValidationError(
+            "unknown_entity",
+            "Unknown entity reference.",
+            "Use an entity name declared in this schema.",
+            *location,
+            "entity",
+        )
     for attribute in entity.attributes:
         if attribute.name == field_name:
             return attribute
-    raise ValueError(f"{label} refers to unknown field {entity_name}.{field_name}.")
+    target = ("field",) if field_index is None else ("fields", field_index)
+    raise PublicValidationError(
+        "unknown_attribute",
+        "Unknown field reference.",
+        "Use an attribute declared on the referenced entity.",
+        *location,
+        *target,
+    )
 
 
 def _allowed_value_matches_type(value: AllowedValue, attribute_type: str) -> bool:

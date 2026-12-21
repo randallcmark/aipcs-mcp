@@ -490,7 +490,8 @@ _MANIFEST_FIELD_GUIDANCE = {
     ("ManifestV2", "entities"): "Complete entity definitions, including the six required server-managed fields in each entity.",
     ("ManifestV2", "migration_history"): "Empty for version 1; later versions include one continuous entry per transition from version 1.",
     ("EntityDefinition", "attributes"): "Declare domain attributes and the exact server-managed id, owner_id, created_at, updated_at, created_via and record_version fields. All six are required. Types in order are uuid, string, datetime, datetime, string, integer. Only id has primary_key true. Omit other metadata on these fields.",
-    ("AttributeDefinition", "retrieval_mode"): "Optional retrieval behavior: membership applies to string_list fields; annotation applies to string fields and is not searchable.",
+    ("AttributeDefinition", "retrieval_mode"): "Omit for exact scalar lookup. membership searches string_list. annotation disables string search.",
+    ("IndexDefinition", "fields"): "Index scalar fields only. Use membership for string_list search.",
     ("AttributeDefinition", "allowed_values"): "Optional distinct values compatible with the declared attribute type.",
     ("AttributeDefinition", "primary_key"): "Only the required server-managed id field can be the primary key.",
     ("RelationshipDefinition", "on_delete"): "Only restrict is supported; deletion can fail when referenced records exist.",
@@ -587,7 +588,7 @@ def _dispatch(
     if name == "aipcs_server_info":
         if arguments:
             return _failure(
-                ErrorCode.VALIDATION_FAILED, "Request failed public contract validation."
+                ErrorCode.VALIDATION_FAILED, "Call aipcs_server_info with an empty object."
             )
         return success(
             public_server_info(
@@ -604,7 +605,7 @@ def _dispatch(
         if name in _DATA_TOOL_NAMES:
             if data_application is None:
                 return _failure(ErrorCode.UNSUPPORTED_OPERATION, "The requested MCP tool is unavailable.")
-            return _data_envelope(_dispatch_data(name, arguments, data_application, context))
+            return _data_envelope(name, _dispatch_data(name, arguments, data_application, context))
         if name == "aipcs_service_seed":
             request = parse_service_seed(arguments)
             result = application.seed(
@@ -683,7 +684,7 @@ def _dispatch(
         )
     except InvalidState:
         return _failure(
-            ErrorCode.INVALID_STATE, "The service is not in a state that permits this operation."
+            ErrorCode.INVALID_STATE, "Check the current service state with aipcs_service_inspect before continuing."
         )
     except InvalidCommand:
         return _failure(ErrorCode.VALIDATION_FAILED, "The application command is invalid.")
@@ -847,23 +848,32 @@ _DATA_FAILURES: dict[str, tuple[ErrorCode, str, bool]] = {
     "not_found": (ErrorCode.NOT_FOUND, "The requested record or branch was not found.", False),
     "already_exists": (ErrorCode.ALREADY_EXISTS, "The requested record or branch already exists.", False),
     "changed_fingerprint": (ErrorCode.CHANGED_FINGERPRINT, "The idempotency key cannot be reused for a different request.", False),
-    "stale_record_version": (ErrorCode.STALE_RECORD_VERSION, "The record version precondition is stale.", False),
-    "stale_branch_revision": (ErrorCode.STALE_BRANCH_REVISION, "The branch revision precondition is stale.", False),
+    "stale_record_version": (ErrorCode.STALE_RECORD_VERSION, "Record changed. Read it with aipcs_record_get and review the change before writing.", False),
+    "stale_branch_revision": (ErrorCode.STALE_BRANCH_REVISION, "Branch changed. Check its revision with aipcs_branch_list before writing.", False),
     "constraint_violation": (ErrorCode.CONSTRAINT_VIOLATION, "The requested data relationship is not permitted.", False),
     "storage_migration_required": (ErrorCode.STORAGE_MIGRATION_REQUIRED, "Service storage requires migration.", False),
     "storage_busy": (ErrorCode.STORAGE_BUSY, "Storage is temporarily busy.", True),
-    "operation_uncertain": (ErrorCode.OPERATION_UNCERTAIN, "The operation outcome is uncertain.", True),
+    "operation_uncertain": (ErrorCode.OPERATION_UNCERTAIN, "Outcome uncertain. Replay the exact request with the same idempotency key.", True),
     "storage_unavailable": (ErrorCode.STORAGE_UNAVAILABLE, "Storage is unavailable.", False),
     "internal_error": (ErrorCode.INTERNAL_ERROR, "The request could not be completed safely.", False),
 }
 
 
-def _data_envelope(value: object) -> SuccessEnvelope | FailureEnvelope:
+_DATA_VALIDATION_GUIDANCE = {
+    "aipcs_record_create": "Check required domain fields and types with aipcs_service_inspect.",
+    "aipcs_record_update": "Check editable domain fields and types with aipcs_service_inspect.",
+    "aipcs_record_search": "Check filter modes with aipcs_service_summary. Reuse cursors only with the original query.",
+}
+
+
+def _data_envelope(name: str, value: object) -> SuccessEnvelope | FailureEnvelope:
     if type(value) is DataFailure:
         mapped = _DATA_FAILURES.get(value.code)
         if mapped is None or mapped[0] not in DATA_ERROR_CODES:
             return _failure(ErrorCode.INTERNAL_ERROR, "The request could not be completed safely.")
         code, message, retryable = mapped
+        if code == ErrorCode.VALIDATION_FAILED:
+            message = _DATA_VALIDATION_GUIDANCE.get(name, message)
         return FailureEnvelope(error={"code": code, "message": message, "retryable": retryable})
     try:
         return success(value.model_dump(mode="json", by_alias=True, warnings="error"))
@@ -883,12 +893,12 @@ _LIFECYCLE_FAILURES: dict[LifecycleResultCategory, tuple[ErrorCode, str, bool]] 
     ),
     LifecycleResultCategory.UNSUPPORTED_TRANSITION: (
         ErrorCode.UNSUPPORTED_TRANSITION,
-        "The service lifecycle transition is not supported.",
+        "Unsupported transition. Check the state and schema with aipcs_service_inspect.",
         False,
     ),
     LifecycleResultCategory.STALE_REVISION: (
         ErrorCode.STALE_REVISION,
-        "The service lifecycle precondition is stale.",
+        "Service changed. Check revisions with aipcs_service_inspect before writing.",
         False,
     ),
     LifecycleResultCategory.CHANGED_FINGERPRINT: (
@@ -913,7 +923,7 @@ _LIFECYCLE_FAILURES: dict[LifecycleResultCategory, tuple[ErrorCode, str, bool]] 
     ),
     LifecycleResultCategory.OPERATION_UNCERTAIN: (
         ErrorCode.OPERATION_UNCERTAIN,
-        "The lifecycle operation outcome is uncertain.",
+        "Outcome uncertain. Replay the exact request with the same idempotency key.",
         True,
     ),
     LifecycleResultCategory.STORAGE_UNAVAILABLE: (

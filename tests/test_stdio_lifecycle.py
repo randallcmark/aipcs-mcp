@@ -191,6 +191,102 @@ def test_source_stdio_process_disables_checkout_bytecode(tmp_path: Path) -> None
 
 
 @pytest.mark.requires_sqlite
+def test_design_corrections_preserve_exact_and_membership_recall(tmp_path: Path) -> None:
+    root = tmp_path / "recovery"
+    _secure_parent(root)
+
+    async def exercise() -> None:
+        async with async_session(sqlite_parameters(root, "test-principal")) as session:
+
+            async def invoke(name, **args):
+                envelope, failed = await call_envelope(session, name, args)
+                assert failed is False, envelope
+                return successful(envelope)
+
+            seed = await invoke("aipcs_service_seed", **_seed("seed"))
+            service_id = seed["service_id"]
+            schema = valid_manifest()
+            attributes = schema["entities"][0]["attributes"]
+            attributes[6]["retrieval_mode"] = "membership"
+            attributes.append(
+                {"name": "tags", "type": "string_list", "retrieval_mode": "membership"}
+            )
+            schema["indices"].append({"name": "tag_idx", "entity": "project", "fields": ["tags"]})
+
+            async def rejected(key):
+                envelope, failed = await call_envelope(
+                    session,
+                    "aipcs_service_design",
+                    {
+                        "service_id": service_id,
+                        "schema": schema,
+                        "idempotency_key": key,
+                    },
+                )
+                assert failed and envelope["result"] is None
+                error = envelope["error"]
+                assert error["code"] == "validation_failed" and not error["retryable"]
+                (issue,) = error["issues"]
+                return issue
+
+            issue = await rejected("invalid-mode")
+            assert issue["path"] == "schema.entities.0.attributes.6.retrieval_mode"
+            assert issue["code"] == "membership_requires_string_list"
+            assert "Omit retrieval_mode" in issue["remediation"]
+            del attributes[6]["retrieval_mode"]
+
+            issue = await rejected("invalid-index")
+            assert issue["path"] == "schema.indices.1.fields.0"
+            assert issue["code"] == "string_list_not_indexable"
+            assert "Remove this index" in issue["remediation"]
+            schema["indices"].pop()
+            assert await invoke("aipcs_service_inspect", service_id=service_id) == seed
+
+            design = await invoke(
+                "aipcs_service_design",
+                service_id=service_id,
+                schema=schema,
+                idempotency_key="corrected",
+            )
+            await invoke(
+                "aipcs_service_materialise",
+                service_id=service_id,
+                expected_service_revision=design["service_revision"],
+                expected_schema_version=design["schema_version"],
+                idempotency_key="build",
+            )
+            scope = {"service_id": service_id, "entity_name": "project"}
+            saved = await invoke(
+                "aipcs_record_create",
+                **scope,
+                idempotency_key="save",
+                record={"title": "Atlas", "tags": ["planning", "review"]},
+            )
+            for filters in ({"title": "Atlas"}, {"tags": "review"}):
+                page = await invoke("aipcs_record_search", **scope, filters=filters)
+                assert page["records"] == [saved["record"]]
+
+            for tool, args, hint in (
+                (
+                    "aipcs_record_create",
+                    {"record": {}, "idempotency_key": "missing-title"},
+                    "aipcs_service_inspect",
+                ),
+                (
+                    "aipcs_record_search",
+                    {"filters": {"unknown": "private-value"}},
+                    "aipcs_service_summary",
+                ),
+            ):
+                envelope, failed = await call_envelope(session, tool, {**scope, **args})
+                assert failed and envelope["error"]["code"] == "validation_failed"
+                assert hint in envelope["error"]["message"]
+                assert "private-value" not in str(envelope)
+
+    anyio.run(exercise)
+
+
+@pytest.mark.requires_sqlite
 def test_sqlite_ready_lifecycle_and_design(tmp_path: Path) -> None:
     root = tmp_path / "aipcs-stdio-root"
     _secure_parent(root)
@@ -247,6 +343,7 @@ def test_sqlite_ready_lifecycle_and_design(tmp_path: Path) -> None:
             )
             assert failed is True
             assert rejected_design["error"]["code"] == "validation_failed"
+            assert rejected_design["error"]["issues"][0]["code"] == "reserved_name"
             unchanged, failed = await call_envelope(
                 session, "aipcs_service_inspect", {"service_id": service_id}
             )
@@ -338,6 +435,7 @@ def test_sqlite_ready_lifecycle_and_design(tmp_path: Path) -> None:
             )
             assert failed is True
             assert stale["error"]["code"] == "stale_revision"
+            assert "aipcs_service_inspect" in stale["error"]["message"]
             assert stale["error"]["retryable"] is False
 
             listed_after, failed = await call_envelope(

@@ -20,7 +20,7 @@ from pydantic import (
 )
 
 from . import __version__
-from .errors import AipcsContractError, ErrorCode, error_from_validation
+from .errors import AipcsContractError, ErrorCode, PublicValidationError, error_from_validation
 from .manifest_v2 import RETIRED_INPUT_FIELDS, ManifestV2
 
 CONTRACT_VERSION = "1.2.0"
@@ -66,8 +66,12 @@ class PublicDesignRequest(PublicModel):
     @model_validator(mode="after")
     def require_initial_schema(self) -> PublicDesignRequest:
         if self.schema_.schema_version != 1 or self.schema_.migration_history:
-            raise ValueError(
-                "Initial public design requires schema_version 1 and empty migration_history."
+            raise PublicValidationError(
+                "invalid_value",
+                "Initial design requires schema_version 1.",
+                "Use an empty migration_history.",
+                "schema",
+                "schema_version",
             )
         return self
 
@@ -138,7 +142,13 @@ class ServiceEvolveRequest(PublicModel):
     @model_validator(mode="after")
     def require_adjacent_target(self) -> ServiceEvolveRequest:
         if self.schema_.schema_version != self.expected_schema_version + 1:
-            raise ValueError("Evolve target must advance schema version by exactly one.")
+            raise PublicValidationError(
+                "invalid_value",
+                "Evolution must advance schema_version by exactly one.",
+                "Inspect the current schema and append one migration.",
+                "schema",
+                "schema_version",
+            )
         return self
 
 

@@ -114,6 +114,10 @@ unique idempotency key. If a response is uncertain, retry the **same request and
 key**. After interruption, inspect existing state and reconcile the earlier
 request before deciding what to do next; do not blindly seed another service.
 
+If a step fails, [check the tool error](troubleshooting.md#recovering-from-an-mcp-tool-error)
+before continuing. For example, a plain string supports exact lookup by default.
+Use `annotation` only for text you want to exclude from search.
+
 ## Recall, learn and evolve
 
 When useful context arises, the agent can persist it without waiting until the
