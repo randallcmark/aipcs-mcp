@@ -8,11 +8,11 @@ This companion exposes AIPCS MCP tools over stdio. It does not take OpenClaw's m
 
 - OpenClaw 2026.12.14 or a compatible newer release, with its supported Node runtime.
 - Linux or macOS. Install [uv](https://docs.astral.sh/uv/) and make `uvx` available on the **gateway process's** PATH. When OpenClaw runs in a container, install it in that environment, not just on the host.
-- A local POSIX filesystem and SQLite 3.51.3 or newer in the Python runtime. The first launch may need network access to fetch Python 3.14 and the pinned `aipcs@0.2.6` distribution and dependencies. OpenClaw and uv may keep their normal caches; memory records are stored separately.
+- A local POSIX filesystem and SQLite 3.51.3 or newer in the Python runtime. The first launch may need network access to fetch Python 3.14 and the pinned `aipcs@0.2.7` distribution and dependencies. OpenClaw and uv may keep their normal caches; memory records are stored separately.
 
 ## Install and try
 
-The planned ClawHub package is `@randallcmark/aipcs-openclaw`. Once listed, install with:
+Install `@randallcmark/aipcs-openclaw` from ClawHub.
 
 ```sh
 openclaw plugins install clawhub:@randallcmark/aipcs-openclaw

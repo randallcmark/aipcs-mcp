@@ -53,6 +53,15 @@ def test_hermes_applies_approval_policy_to_packaged_server() -> None:
     servers = plugin["extensions"]["com.nousresearch.hermes"]["servers"]
     assert set(config["mcpServers"]) == {"aipcs"}
     assert servers["aipcs"]["trust"] == "untrusted"
+    assert plugin["version"] == __version__
+    assert f"aipcs@{__version__}" in config["mcpServers"]["aipcs"]["args"]
+
+
+def test_companions_reference_the_current_python_release() -> None:
+    for name, launcher in [("pi", "index.js"), ("openclaw", "launch.mjs")]:
+        bundle = ROOT / "integrations" / name
+        for file in [launcher, "README.md"]:
+            assert re.findall(r"aipcs@([0-9.]+)", (bundle / file).read_text()) == [__version__]
 
 
 @pytest.mark.requires_sqlite

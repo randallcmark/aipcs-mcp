@@ -7,13 +7,13 @@
     "url": "https://github.com/randallcmark/aipcs-mcp",
     "source": "github"
   },
-  "version": "0.2.6",
+  "version": "0.2.7",
   "websiteUrl": "https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "aipcs",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

@@ -23,7 +23,7 @@ entry to a client that accepts `mcpServers` configuration. It uses Python
   "mcpServers": {
     "aipcs": {
       "command": "uvx",
-      "args": ["--python", "3.14", "aipcs@0.2.6", "serve", "--profile", "sqlite", "--principal-id", "local-agent"]
+      "args": ["--python", "3.14", "aipcs@0.2.7", "serve", "--profile", "sqlite", "--principal-id", "local-agent"]
     }
   }
 }

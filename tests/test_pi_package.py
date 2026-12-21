@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from stdio_helpers import ROOT
 
+from aipcs_mcp import __version__
+
 BUNDLE = ROOT / "integrations/pi"
 
 
@@ -51,7 +53,7 @@ def test_pi_registers_one_profile_scoped_stdio_server(tmp_path: Path) -> None:
         assert config["args"] == [
             "--python",
             "3.14",
-            "aipcs@0.2.6",
+            f"aipcs@{__version__}",
             "serve",
             "--profile",
             "sqlite",

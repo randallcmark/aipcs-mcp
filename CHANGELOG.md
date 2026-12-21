@@ -6,6 +6,8 @@ explicitly.
 
 ## Unreleased
 
+## 0.2.7 — 2026-12-21
+
 ### Changed
 
 - Give clients field locations and corrective guidance for common service

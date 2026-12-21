@@ -77,3 +77,15 @@ next verified release for the new entry.
 Verify the new listing in the [official registry](https://registry.modelcontextprotocol.io/?q=aipcs).
 Test the published README configuration with a temporary home and a fresh
 client process. Check that a saved record is discoverable across restarts.
+
+## Client integrations
+
+Keep the Hermes plugin version and launcher in sync with the Python version.
+Pi and OpenClaw use independent package versions. When their pinned server
+changes, bump each companion version and update its launcher and README.
+Keep the data paths and principals stable across upgrades.
+
+After verifying PyPI, publish the Pi package to npm and the OpenClaw package
+to ClawHub from the tagged source. Check both published launchers. Update the
+Hermes catalogue entry to the release commit and plugin version. The Docker
+catalogue builds from its pinned Git commit, so refresh that pin separately.

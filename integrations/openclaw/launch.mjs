@@ -17,7 +17,7 @@ export function resolveDataRoot(pluginRoot, explicitRoot) {
 export function launch(pluginRoot, explicitRoot) {
   const dataRoot = resolveDataRoot(pluginRoot, explicitRoot);
   const server = spawn("uvx", [
-    "--python", "3.14", "aipcs@0.2.6", "serve", "--profile", "sqlite",
+    "--python", "3.14", "aipcs@0.2.7", "serve", "--profile", "sqlite",
     "--principal-id", "openclaw-agent", "--sqlite-data-root", dataRoot,
   ], { stdio: "inherit", shell: false });
 

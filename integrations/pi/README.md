@@ -50,7 +50,7 @@ without automatically saving conversations or injecting stored records.
 
 ## Data and permissions
 
-- Pi launches `uvx` over stdio with Python 3.14 and `aipcs@0.2.6`. First use
+- Pi launches `uvx` over stdio with Python 3.14 and `aipcs@0.2.7`. First use
   can download Python and dependencies. The Python build needs SQLite 3.51.3
   or newer. Use a local filesystem.
 - The default store is `~/.pi/agent/aipcs` under your Pi agent directory,
