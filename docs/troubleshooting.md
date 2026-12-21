@@ -59,6 +59,30 @@ input or generate a new identifier while the original outcome is unknown.
 SQLite serialises writers and uses one bounded busy timeout. Persistent
 contention may mean another cooperating process has a long write transaction.
 
+## Recovering from an MCP tool error
+
+Check MCP `isError` and the AIPCS result's `ok` flag before using a result in
+another call. A script can finish successfully even when a tool reports an
+error. For example, wait for a successful design before materialising a service.
+
+Read `structuredContent.error` or the same JSON in the text response. Use
+`error.code` for control flow. For `validation_failed`, check `error.issues`
+when present. Each issue has a code, a dot-separated path with zero-based
+array positions, a message and an optional correction. Clients should accept
+unfamiliar issue codes and an empty issue list. Wording can change.
+
+| Example issue or error | What to do next |
+| --- | --- |
+| `membership_requires_string_list` at `schema.entities.0.attributes.6.retrieval_mode` | For exact lookup on the seventh attribute of the first entity, omit `retrieval_mode`. For searchable tags, use `string_list` with `membership`. |
+| `string_list_not_indexable` | Remove the index targeting the list. Search by passing one string as the filter value. |
+| `managed_field` | Keep the managed declaration in the design. Remove its value from the record write. |
+| `validation_failed` with no issues | Follow the message. Check required fields and types with `aipcs_service_inspect` or available filters with `aipcs_service_summary`. |
+
+`retryable` applies to repeating an unchanged request. A validation failure
+needs a correction. Use a fresh idempotency key for a changed mutation.
+If the outcome of a write is uncertain, replay the exact request with its
+original key. Never continue a sequence using missing revisions.
+
 ## `stale_revision`
 
 Another successful mutation advanced the object. Inspect it again, decide

@@ -120,51 +120,96 @@ def success(result: dict[str, Any]) -> SuccessEnvelope:
     return SuccessEnvelope(result=result)
 
 
+class PublicValidationError(ValueError):
+    """A rule with public wording. Use only contract constants and array positions."""
+
+    def __init__(
+        self, code: str, message: str, remediation: str | None = None, *suffix: str | int
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.remediation = remediation
+        self.suffix = suffix
+
+
 def error_from_validation(error: ValidationError) -> AipcsContractError:
     """Remove Pydantic internals and input echoes from validation output."""
 
-    issues = [_safe_issue(item) for item in error.errors()[:32]]
+    items = error.errors(include_input=False, include_url=False)
     return AipcsContractError(
         ErrorCode.VALIDATION_FAILED,
-        "Request failed public contract validation.",
-        issues=issues,
+        "Check the indicated request fields.",
+        issues=[_safe_issue(item) for item in items[:32]],
     )
+
+
+_EXPECTED_TYPES = {
+    "int_type": "an integer",
+    "int_parsing": "an integer",
+    "string_type": "a string",
+    "bool_type": "a boolean",
+    "bool_parsing": "a boolean",
+    "list_type": "an array",
+    "dict_type": "an object",
+    "model_type": "an object",
+}
 
 
 def _safe_issue(item: dict[str, Any]) -> ErrorIssue:
-    """Map validator-specific details onto the stable public issue vocabulary."""
+    """Only explicit public rules and schema constants may supply details."""
 
-    validator_code = str(item.get("type", ""))
-    if validator_code == "missing":
+    kind = item["type"]
+    loc = item["loc"]
+    ctx = item.get("ctx", {})
+    rule = ctx.get("error")
+    if kind == "value_error" and type(rule) is PublicValidationError:
+        return ErrorIssue(
+            code=rule.code,
+            path=_safe_path((*loc, *rule.suffix)),
+            message=rule.message,
+            remediation=rule.remediation,
+        )
+
+    path = _safe_path(loc)
+    if kind == "missing":
         code, message, remediation = (
             "field_required",
-            "A required field is missing.",
-            "Provide the required field and retry.",
+            "Required field missing.",
+            "Supply this field.",
         )
-    elif validator_code == "extra_forbidden":
-        code, message, remediation = (
-            "unknown_field",
-            "The request contains an unsupported field.",
-            "Remove the unsupported field and retry.",
-        )
-    elif "too_long" in validator_code or "too_short" in validator_code:
-        code, message, remediation = (
-            "invalid_length",
-            "The field has an invalid number of items or characters.",
-            "Adjust the field length to the documented bound and retry.",
-        )
+    elif kind == "extra_forbidden":
+        code, message, remediation = "unknown_field", "Unsupported field.", "Remove this field."
+    elif kind in _EXPECTED_TYPES:
+        code, message, remediation = "invalid_type", f"Expected {_EXPECTED_TYPES[kind]}.", None
+    elif kind == "literal_error":
+        code, message, remediation = "invalid_value", f"Expected {ctx['expected']}.", None
+    elif kind in ("greater_than_equal", "less_than_equal"):
+        bound = f"at least {ctx['ge']}" if "ge" in ctx else f"at most {ctx['le']}"
+        code, message, remediation = "out_of_range", f"Use a value of {bound}.", None
+    elif kind in ("string_too_long", "string_too_short", "too_long", "too_short"):
+        maximum = "max_length" in ctx
+        count = ctx["max_length" if maximum else "min_length"]
+        bound = "at most" if maximum else "at least"
+        unit = "character" if kind.startswith("string") else "item"
+        if count != 1:
+            unit += "s"
+        code, message, remediation = "invalid_length", f"Use {bound} {count} {unit}.", None
+        if kind == "too_short" and path.endswith(".attributes"):
+            remediation = (
+                "Include all six server-managed attributes from the service design example."
+            )
+    elif kind == "string_pattern_mismatch":
+        code, message, remediation = "invalid_format", f"Use the pattern {ctx['pattern']}.", None
+        if ctx["pattern"] == r"^[a-z][a-z0-9_]{0,62}$":
+            message = "Start with a lowercase ASCII letter. Use a-z, 0-9 and underscores."
     else:
         code, message, remediation = (
             "invalid_value",
-            "The field value is invalid.",
-            "Use a value allowed by the public contract and retry.",
+            "Invalid value.",
+            "Check the tool input schema for this field.",
         )
-    return ErrorIssue(
-        code=code,
-        path=_safe_path(item.get("loc", ())),
-        message=message,
-        remediation=remediation,
-    )
+    return ErrorIssue(code=code, path=path, message=message, remediation=remediation)
 
 
 def _safe_path(location: object) -> str:

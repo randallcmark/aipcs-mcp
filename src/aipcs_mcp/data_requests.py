@@ -16,7 +16,7 @@ from uuid import UUID
 from pydantic import Field, StrictInt, ValidationError, field_validator, model_validator
 
 from .contracts import PublicModel
-from .errors import AipcsContractError, ErrorCode, error_from_validation
+from .errors import AipcsContractError, ErrorCode, PublicValidationError, error_from_validation
 from .manifest_v2 import IDENTIFIER_PATTERN, SERVER_MANAGED_FIELDS
 from .numeric_domain import is_finite_real, is_signed_64_integer
 
@@ -84,7 +84,12 @@ class _BranchScopeRequest(_PageRequest):
     @model_validator(mode="after")
     def require_complete_branch_scope(self) -> _BranchScopeRequest:
         if (self.branch_id is None) != (self.branch_role is None):
-            raise ValueError("branch_id and branch_role must be supplied together.")
+            raise PublicValidationError(
+                "incomplete_branch_scope",
+                "Branch scope needs both branch_id and branch_role.",
+                "Supply both or omit both for an unscoped query.",
+                "branch_id" if self.branch_id is None else "branch_role",
+            )
         return self
 
 
@@ -124,7 +129,9 @@ class RecordSearchRequest(_ServiceEntityRequest, _BranchScopeRequest):
     def require_structured_filters(cls, value: dict[str, Any]) -> dict[str, Any]:
         for name, item in value.items():
             if not _IDENTIFIER.fullmatch(name):
-                raise ValueError("Filter names must be declared identifiers.")
+                raise PublicValidationError(
+                    "invalid_value", "Filter names must be declared identifiers."
+                )
             _validate_filter_value(item)
         return value
 
@@ -219,13 +226,15 @@ class BranchUpdates(DataRequest):
     @classmethod
     def reject_null_for_non_nullable_updates(cls, value: object) -> object:
         if value is None:
-            raise ValueError("This branch update field cannot be null.")
+            raise PublicValidationError("invalid_value", "This branch update field cannot be null.")
         return value
 
     @model_validator(mode="after")
     def require_at_least_one_update(self) -> BranchUpdates:
         if not self.model_fields_set:
-            raise ValueError("updates must contain at least one supported field.")
+            raise PublicValidationError(
+                "invalid_value", "updates must contain at least one supported field."
+            )
         return self
 
 
@@ -274,7 +283,9 @@ class BranchAssignRecordsRequest(_IdempotentRequest):
     ) -> list[BranchAssignmentTarget]:
         keys = {(target.entity_name, target.record_id) for target in value}
         if len(keys) != len(value):
-            raise ValueError("records must not contain duplicate entity and record targets.")
+            raise PublicValidationError(
+                "duplicate_target", "records must not contain duplicate entity and record targets."
+            )
         return value
 
 
@@ -315,7 +326,9 @@ class MaintenanceScanRequest(DataRequest):
         cls, value: list[MaintenanceScanType] | None
     ) -> list[MaintenanceScanType] | None:
         if value is not None and len(value) != len(set(value)):
-            raise ValueError("scan_types must not contain duplicates.")
+            raise PublicValidationError(
+                "duplicate_value", "scan_types must not contain duplicates."
+            )
         return value
 
 
@@ -377,7 +390,9 @@ def parse_maintenance_scan(payload: object) -> MaintenanceScanRequest:
 
 def _parse[T: DataRequest](model: type[T], payload: object) -> T:
     if not isinstance(payload, Mapping):
-        raise AipcsContractError(ErrorCode.VALIDATION_FAILED, "Request input must be a JSON object.")
+        raise AipcsContractError(
+            ErrorCode.VALIDATION_FAILED, "Request input must be a JSON object."
+        )
     try:
         return model.model_validate(payload).model_copy(deep=True)
     except ValidationError as error:
@@ -390,7 +405,11 @@ def _require_canonical_uuid(value: object, *, field: str) -> None:
     except ValueError:
         canonical = None
     if canonical != value or canonical == str(_ZERO_UUID):
-        raise ValueError(f"{field} must be a non-zero lowercase canonical UUID.")
+        raise PublicValidationError(
+            "invalid_uuid",
+            f"{field} must be a non-zero lowercase UUID.",
+            "Copy the hyphenated ID from a previous result.",
+        )
 
 
 def _validate_domain_mapping(value: dict[str, Any], *, field: str, allow_empty: bool) -> None:
@@ -398,16 +417,27 @@ def _validate_domain_mapping(value: dict[str, Any], *, field: str, allow_empty: 
         raise ValueError(f"{field} must contain at least one domain field.")
     for name, item in value.items():
         if not _IDENTIFIER.fullmatch(name):
-            raise ValueError("Domain field names must be declared identifiers.")
+            raise PublicValidationError(
+                "invalid_value", "Domain field names must be declared identifiers."
+            )
         if name in SERVER_MANAGED_FIELDS:
-            raise ValueError("Record inputs cannot set server-managed fields.")
+            raise PublicValidationError(
+                "managed_field",
+                "The server sets this field.",
+                "Remove it from the domain values.",
+                name,
+            )
         _validate_json_value(item)
     _validate_canonical_json_size(value)
 
 
 def _validate_filter_value(value: object) -> None:
     if value is None or isinstance(value, (list, tuple, dict)):
-        raise ValueError("Filters must contain one typed scalar or one string-list member.")
+        raise PublicValidationError(
+            "invalid_filter",
+            "Each filter takes one scalar value.",
+            "For membership pass one string. Omit arrays, operators and nulls.",
+        )
     _validate_json_value(value)
 
 
@@ -416,31 +446,47 @@ def _validate_json_value(value: object) -> None:
         return
     if type(value) is int:
         if not is_signed_64_integer(value):
-            raise ValueError("Integers must be in the signed-64 range.")
+            raise PublicValidationError("out_of_range", "Integers must be in the signed-64 range.")
         return
     if is_finite_real(value):
         return
     if type(value) is float:
-        raise ValueError("Numbers must be finite.")
+        raise PublicValidationError("invalid_value", "Numbers must be finite.")
     if type(value) is str:
         if "\x00" in value:
-            raise ValueError("Strings must not contain NUL characters.")
+            raise PublicValidationError("invalid_value", "Strings must not contain NUL characters.")
         if len(value.encode("utf-8")) > MAX_STRING_BYTES:
-            raise ValueError("One string may not exceed 16 KiB.")
+            raise PublicValidationError("invalid_length", "One string may not exceed 16 KiB.")
         return
     if isinstance(value, list):
         if len(value) > MAX_STRING_LIST_ITEMS:
-            raise ValueError("A string_list may contain at most 256 values.")
+            raise PublicValidationError(
+                "invalid_length", "A string_list may contain at most 256 values."
+            )
         if any(type(item) is not str for item in value):
-            raise ValueError("A string_list must contain only strings.")
+            raise PublicValidationError(
+                "invalid_list_member",
+                "A string_list takes only strings.",
+                "Use a flat array of strings.",
+            )
         if any(not item or len(item) > MAX_STRING_LIST_ITEM_CHARACTERS for item in value):
-            raise ValueError("A string_list member may contain at most 256 characters.")
+            raise PublicValidationError(
+                "invalid_length", "Use 1 to 256 characters per string_list member."
+            )
         if len(value) != len(set(value)):
-            raise ValueError("A string_list must not contain duplicates.")
+            raise PublicValidationError(
+                "duplicate_list_member",
+                "A string_list requires distinct values.",
+                "Remove duplicate entries.",
+            )
         for item in value:
             _validate_json_value(item)
         return
-    raise ValueError("Record values must be JSON scalars or string_lists.")
+    raise PublicValidationError(
+        "invalid_record_value",
+        "Nested objects are unsupported.",
+        "Use scalar values or flat arrays of strings.",
+    )
 
 
 def _validate_canonical_json_size(value: dict[str, Any]) -> None:
@@ -451,4 +497,6 @@ def _validate_canonical_json_size(value: dict[str, Any]) -> None:
     except (TypeError, ValueError):
         raise ValueError("Record values must be JSON serializable.") from None
     if len(encoded) > MAX_RECORD_JSON_BYTES:
-        raise ValueError("One record may not exceed 64 KiB of canonical JSON.")
+        raise PublicValidationError(
+            "invalid_length", "One record may not exceed 64 KiB of canonical JSON."
+        )

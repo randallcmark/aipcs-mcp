@@ -4,6 +4,14 @@ All notable user-visible changes are recorded here. AIPCS is pre-1.0, so
 minor releases may include breaking changes; those changes will be called out
 explicitly.
 
+## Unreleased
+
+### Changed
+
+- Give clients field locations and corrective guidance for common service
+  design, record and search mistakes. Clarify stale revisions and uncertain
+  writes. Top-level error codes and response schemas are unchanged.
+
 ## 0.2.6 — 2026-12-16
 
 ### Added
