@@ -9,7 +9,7 @@ export default function aipcs(pi) {
     description: "Recall and revise structured project memory across sessions, including decision history.",
     command: "uvx",
     args: [
-      "--python", "3.14", "aipcs@0.2.6", "serve", "--profile", "sqlite",
+      "--python", "3.14", "aipcs@0.2.7", "serve", "--profile", "sqlite",
       "--principal-id", "pi-agent", "--sqlite-data-root", resolve(getAgentDir(), "aipcs"),
     ],
   });

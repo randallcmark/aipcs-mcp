@@ -1,11 +1,11 @@
-# ClawHub listing request (review draft)
+# ClawHub release checklist
 
 - **Publisher:** `randallcmark` (confirm the matching publisher in ClawHub)
-- **Package:** `@randallcmark/aipcs-openclaw` 0.1.0, **AIPCS Structured Memory**
+- **Package:** `@randallcmark/aipcs-openclaw` 0.1.1, **AIPCS Structured Memory**
 - **Shelf:** Memory, declared in `openclaw.plugin.json`
 - **Summary:** Save and revise structured project decisions, then recall the current record by exact fields with a history of what changed.
-- **First release:** Local SQLite over stdio. This is an explicit MCP companion, not a replacement for OpenClaw memory. No transcript capture, network listener, telemetry, stored credentials or recurring background work. Disclose uv's first-use downloads and cache; call out that assistants with tool access can read, modify or delete records.
-- **Source:** `randallcmark/aipcs-mcp`, `integrations/openclaw`, pin to the exact public merge SHA once this PR lands. The plugin package carries its own version; it pins the existing AIPCS Python package and does not require a PyPI release.
+- **Scope:** Local SQLite over stdio. This is an explicit MCP companion, not a replacement for OpenClaw memory. No transcript capture, network listener, telemetry, stored credentials or recurring background work. Disclose uv's first-use downloads and cache; call out that assistants with tool access can read, modify or delete records.
+- **Source:** `randallcmark/aipcs-mcp`, `integrations/openclaw`, pin to the exact public merge SHA for the release. The plugin has its own version. Verify that the pinned Python release is available on PyPI before publishing.
 
 ## Publication after approval
 

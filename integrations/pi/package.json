@@ -1,6 +1,6 @@
 {
   "name": "@randallcmark/pi-aipcs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local project memory for Pi. Recall decisions across sessions, revise them and inspect their history with AIPCS.",
   "type": "module",
   "license": "Apache-2.0",
