@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aipcs",
+  "version": "0.2.8",
+  "description": "Local memory your AI agent can organise, recall and revise across sessions.",
+  "author": {
+    "name": "Mark Randall"
+  },
+  "homepage": "https://www.indigo-blocks.uk/aipcs/local/",
+  "repository": "https://github.com/randallcmark/aipcs-mcp",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agent-memory",
+    "sqlite",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AIPCS Local",
+        "shortDescription": "Memory across sessions",
+        "longDescription": "Keep project decisions, their rationale and what changed in a local SQLite store. Find relevant context across sessions with exact filters and inspect the history of a decision. Requires uv on macOS or Linux.",
+        "developerName": "Mark Randall",
+        "category": "Productivity",
+        "defaultPrompt": [
+          "What did we decide last time on this project, and why? Check memory without writing anything."
+        ],
+        "brandColor": "#5333ED"
+      }
+    }
+  }
+}

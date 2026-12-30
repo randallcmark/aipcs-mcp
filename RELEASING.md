@@ -80,6 +80,11 @@ client process. Check that a saved record is discoverable across restarts.
 
 ## Client integrations
 
+Sync the versions and pinned launcher in `integrations/aipcs` with the root
+Agent Plugins files. Verify the [client installation paths](docs/client-plugins.md)
+in isolated profiles and check the Claude Code directory validation. Update
+the Grok marketplace pin and generated index after a listed plugin changes.
+
 Keep the Hermes plugin version and launcher in sync with the Python version.
 Pi and OpenClaw use independent package versions. When their pinned server
 changes, bump each companion version and update its launcher and README.

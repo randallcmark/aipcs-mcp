@@ -1469,3 +1469,19 @@ def test_copy_side_gates_are_direct_and_never_reinvoke_verifier(
     assert "--no-sync" in ruff_call
     assert pytest_call[-2:] == ("-p", "no:cacheprovider")
     assert ruff_call[-1] == "--no-cache"
+
+
+def test_checkout_allows_only_the_public_marketplace(verifier, tmp_path: Path) -> None:
+    agents = tmp_path / ".agents"
+    plugins = agents / "plugins"
+    index = plugins / "marketplace.json"
+    plugins.mkdir(parents=True)
+    index.write_text("{}", encoding="utf-8")
+    assert not verifier.generated_checkout_artifacts(tmp_path)
+    for extra in (agents / "settings", plugins / "private.json"):
+        extra.touch()
+        assert agents in verifier.generated_checkout_artifacts(tmp_path)
+        extra.unlink()
+    index.unlink()
+    index.symlink_to(tmp_path / "elsewhere")
+    assert agents in verifier.generated_checkout_artifacts(tmp_path)
