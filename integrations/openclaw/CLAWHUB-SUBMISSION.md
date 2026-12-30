@@ -1,7 +1,7 @@
 # ClawHub release checklist
 
 - **Publisher:** `randallcmark` (confirm the matching publisher in ClawHub)
-- **Package:** `@randallcmark/aipcs-openclaw` 0.1.1, **AIPCS Local**
+- **Package:** `@randallcmark/aipcs-openclaw` 0.1.2, **AIPCS Local**
 - **Shelf:** Memory, declared in `openclaw.plugin.json`
 - **Summary:** Local memory for OpenClaw. Your agent can organise project decisions and recall them across sessions.
 - **Scope:** Local SQLite over stdio. This is an explicit MCP companion, not a replacement for OpenClaw memory. No transcript capture, network listener, telemetry, stored credentials or recurring background work. Disclose uv's first-use downloads and cache; call out that assistants with tool access can read, modify or delete records.
