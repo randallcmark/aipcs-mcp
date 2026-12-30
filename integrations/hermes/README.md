@@ -1,6 +1,17 @@
-# AIPCS for Hermes
+# AIPCS Local for Hermes
 
-AIPCS adds local, structured project memory through MCP. Save a decision with its own fields, revise it, then retrieve the current value and earlier revisions in a fresh session. It runs alongside Hermes's built-in memory and does not replace it.
+[<img src="https://www.indigo-blocks.uk/assets/aipcs-mark.svg" alt="AIPCS" width="80" height="80">](https://www.indigo-blocks.uk/aipcs/local/)
+
+Your Hermes agent can recover a decision in a fresh session, explain what
+changed and update the record as the project moves on. AIPCS Local adds
+structured memory alongside Hermes’s built-in memory. Your agent chooses
+how to organise the records within the boundaries you set.
+
+## Install
+
+Install the community Memory plugin with `hermes plugins install aipcs`.
+Review the permissions before enabling it. The first launch can download
+Python, AIPCS and its dependencies.
 
 ## Requirements
 

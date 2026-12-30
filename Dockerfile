@@ -48,6 +48,12 @@ COPY --from=runtime-builder /opt/sqlite /opt/sqlite
 ENV PATH="/opt/python/bin:${PATH}" \
     LD_LIBRARY_PATH="/opt/sqlite/lib"
 
+LABEL org.opencontainers.image.title="AIPCS Local" \
+      org.opencontainers.image.description="Local memory your AI agent can organise, recall and revise across sessions." \
+      org.opencontainers.image.url="https://www.indigo-blocks.uk/aipcs/local/" \
+      org.opencontainers.image.source="https://github.com/randallcmark/aipcs-mcp" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
 WORKDIR /opt/aipcs-mcp
 COPY . .
 RUN python -m pip install --no-cache-dir ".[postgresql]" \

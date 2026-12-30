@@ -1,7 +1,7 @@
 {
   "name": "@randallcmark/aipcs-openclaw",
   "version": "0.1.1",
-  "description": "Structured local project memory with field-based recall and revision history.",
+  "description": "Local memory for OpenClaw. Your agent can organise project decisions and recall them across sessions.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -28,5 +28,13 @@
     "build": {
       "openclawVersion": "2026.12.14"
     }
-  }
+  },
+  "homepage": "https://www.indigo-blocks.uk/aipcs/local/",
+  "bugs": "https://github.com/randallcmark/aipcs-mcp/issues",
+  "keywords": [
+    "agent-memory",
+    "mcp",
+    "sqlite",
+    "aipcs"
+  ]
 }

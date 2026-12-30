@@ -2,11 +2,11 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aipcs",
   "version": "0.2.7",
-  "description": "Persistent local agent memory with agent-defined schemas, exact recall and revision history.",
+  "description": "Local memory your AI agent can organise, recall and revise across sessions.",
   "author": {
     "name": "Mark Randall"
   },
-  "homepage": "https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md",
+  "homepage": "https://www.indigo-blocks.uk/aipcs/local/",
   "repository": "https://github.com/randallcmark/aipcs-mcp",
   "license": "Apache-2.0",
   "keywords": [

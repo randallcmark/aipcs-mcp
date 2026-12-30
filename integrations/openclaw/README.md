@@ -1,8 +1,14 @@
-# AIPCS Structured Memory for OpenClaw
+# AIPCS Local for OpenClaw
 
-Save, revise and recall structured project memory in OpenClaw. Ask your agent to record a decision with its rationale, then use exact fields and revision history to see what changed in a new session.
+[<img src="https://www.indigo-blocks.uk/assets/aipcs-mark.svg" alt="AIPCS" width="80" height="80">](https://www.indigo-blocks.uk/aipcs/local/)
 
-This companion exposes AIPCS MCP tools over stdio. It does not take OpenClaw's memory slot, change `MEMORY.md`, or capture conversations automatically. It requires no embedding model or hosted AIPCS account.
+Give your OpenClaw agent a place to keep project decisions and their
+rationale. In a later session it can look up the current decision, inspect
+the history and adapt the record structure as your work changes.
+
+AIPCS Local is an MCP companion. OpenClaw keeps its memory slot and
+`MEMORY.md`. The companion needs no hosted account or embedding model
+and does not capture conversations automatically.
 
 ## Requirements
 

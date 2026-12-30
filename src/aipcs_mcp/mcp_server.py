@@ -281,6 +281,16 @@ def create_server(
     server = Server(
         "aipcs",
         version=__version__,
+        title="AIPCS Local",
+        description="Local memory your AI agent can organise, recall and revise across sessions.",
+        website_url="https://www.indigo-blocks.uk/aipcs/local/",
+        icons=[
+            types.Icon(
+                src="https://www.indigo-blocks.uk/assets/aipcs-mark.svg",
+                mime_type="image/svg+xml",
+                sizes=["any"],
+            )
+        ],
         instructions=_server_instructions(
             registry_lifecycle, materialisation_lifecycle, data_runtime
         ),

@@ -1,7 +1,7 @@
 {
   "name": "@randallcmark/pi-aipcs",
   "version": "0.1.1",
-  "description": "Local project memory for Pi. Recall decisions across sessions, revise them and inspect their history with AIPCS.",
+  "description": "Local memory for Pi. Your agent can recall past decisions, revise them and check what changed.",
   "type": "module",
   "license": "Apache-2.0",
   "keywords": ["pi-package", "pi-extension", "agent-memory", "mcp", "sqlite", "aipcs"],
@@ -10,7 +10,7 @@
     "url": "git+https://github.com/randallcmark/aipcs-mcp.git",
     "directory": "integrations/pi"
   },
-  "homepage": "https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/pi",
+  "homepage": "https://www.indigo-blocks.uk/aipcs/local/",
   "bugs": "https://github.com/randallcmark/aipcs-mcp/issues",
   "files": ["index.js", "skills/aipcs/SKILL.md", "LICENSE", "NOTICE", "README.md"],
   "peerDependencies": {

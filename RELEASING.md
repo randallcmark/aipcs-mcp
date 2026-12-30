@@ -87,5 +87,12 @@ Keep the data paths and principals stable across upgrades.
 
 After verifying PyPI, publish the Pi package to npm and the OpenClaw package
 to ClawHub from the tagged source. Check both published launchers. Update the
-Hermes catalogue entry to the release commit and plugin version. The Docker
-catalogue builds from its pinned Git commit, so refresh that pin separately.
+Hermes catalogue entry to the release commit and plugin version.
+
+Use **AIPCS Local** wherever a directory supports a display name. Preserve
+package IDs, catalogue slugs and commands. Check the public product link and
+icon in `server.json` against the published listing, and verify that the
+icon matches `assets/aipcs-mark.svg`. Check the README on GitHub, PyPI,
+npm and Glama after indexing. A merge alone does not refresh versioned
+listings. For local Docker builds, check the image labels with
+`docker image inspect` before distributing the image.

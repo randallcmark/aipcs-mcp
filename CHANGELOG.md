@@ -6,6 +6,13 @@ explicitly.
 
 ## Unreleased
 
+### Changed
+
+- Introduce AIPCS Local as the display name for the open-source server
+  and client integrations. Update the product mark, links and installation
+  guides. Existing commands, identifiers, data locations and tools remain
+  unchanged.
+
 ## 0.2.7 — 2026-12-21
 
 ### Changed

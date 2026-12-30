@@ -5,8 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aipcs"
 dynamic = ["version"]
-description = "Contract-first MCP server for agent-defined persistent context services."
+description = "An open-source MCP server for local AI agent memory, with exact recall and revision history."
 readme = "README.md"
+keywords = ["agent-memory", "mcp", "persistent-memory", "sqlite", "postgresql"]
 requires-python = ">=3.12" # Matches the current reference implementation floor.
 license = "Apache-2.0"
 authors = [{ name = "Mark Randall" }]
@@ -32,7 +33,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/randallcmark/aipcs-mcp"
+Homepage = "https://www.indigo-blocks.uk/aipcs/local/"
 Documentation = "https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md"
 Repository = "https://github.com/randallcmark/aipcs-mcp"
 Issues = "https://github.com/randallcmark/aipcs-mcp/issues"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -55,6 +56,12 @@ CHANGES = {
 def assert_client_guidance(
     initialized: types.InitializeResult, catalogue: types.ListToolsResult, count: int
 ) -> None:
+    manifest = json.loads((ROOT / "server.json").read_text())
+    info = initialized.server_info.model_dump(mode="json", by_alias=True, exclude_none=True)
+    assert info["name"] == "aipcs"
+    for field in ("title", "description", "websiteUrl", "icons"):
+        assert info[field] == manifest[field]
+
     tools = {tool.name: tool for tool in catalogue.tools}
     assert len(tools) == count
     instructions = initialized.instructions
