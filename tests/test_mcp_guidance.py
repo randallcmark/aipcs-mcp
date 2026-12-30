@@ -132,6 +132,7 @@ def test_discovery_routes_only_to_tools_available_in_the_profile() -> None:
 def test_clients_can_choose_between_discovery_recall_and_review() -> None:
     guidance = {tool.name: tool.description for tool in _tools(True, True, True)}
     bootstrap = guidance["aipcs_bootstrap"]
+    assert "For setup, clarify the purpose and reuse suitable services." in bootstrap
     assert all(cue in bootstrap for cue in ("purpose", "entity", "truncated", "aipcs_service_summary"))
     assert "aipcs_record_search" in guidance["aipcs_service_summary"]
     assert "aipcs_record_list" in guidance["aipcs_record_search"]
