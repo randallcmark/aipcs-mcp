@@ -120,6 +120,29 @@ def assert_client_guidance(
             assert "exact same request and idempotency key" in tool.description
 
 
+def test_discovery_routes_only_to_tools_available_in_the_profile() -> None:
+    for flags in ((False, False, False), (True, False, False), (True, True, False), (True, True, True)):
+        tools = _tools(*flags)
+        available = {tool.name for tool in tools}
+        for tool in tools:
+            references = set(re.findall(r"aipcs_[a-z_]+", tool.description))
+            assert references <= available - {tool.name}, tool.name
+
+
+def test_clients_can_choose_between_discovery_recall_and_review() -> None:
+    guidance = {tool.name: tool.description for tool in _tools(True, True, True)}
+    bootstrap = guidance["aipcs_bootstrap"]
+    assert all(cue in bootstrap for cue in ("purpose", "entity", "truncated", "aipcs_service_summary"))
+    assert "aipcs_record_search" in guidance["aipcs_service_summary"]
+    assert "aipcs_record_list" in guidance["aipcs_record_search"]
+    assert "aipcs_record_get" in guidance["aipcs_record_history"]
+    assert "aipcs_branch_list" in guidance["aipcs_branch_update"]
+    listing = guidance["aipcs_service_list"]
+    assert "100" in listing and "No cursor" in listing
+    scan = guidance["aipcs_maintenance_scan"]
+    assert all(cue in scan for cue in ("review", "unavailable_scan_types", "aipcs_record_get"))
+
+
 class NoExecution:
     def execute(self, *args: object, **kwargs: object) -> object:
         raise AssertionError("Discovery must not execute lifecycle or data operations")
