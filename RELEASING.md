@@ -81,7 +81,17 @@ client process. Check that a saved record is discoverable across restarts.
 ## Client integrations
 
 Sync the versions and pinned launcher in `integrations/aipcs` with the root
-Agent Plugins files. Verify the [client installation paths](docs/client-plugins.md)
+Agent Plugins files. Update the versions in `.cursor-plugin/plugin.json`,
+`.antigravity-plugin/plugin.json` and `gemini-extension.json`. Copy the same
+command and arguments to `gemini-extension.json` and `mcp_config.json`.
+Cursor reads the root `mcp.json` directly.
+
+Run `agy plugin validate --json .`. Expect one MCP server. Antigravity uses
+the native manifest and `mcp_config.json`, so it can warn that the portable
+`plugin.json` and `mcp.json` are ignored. Check for any other findings before
+publishing. See [Google’s multi-tool validation guidance](https://antigravity.google/docs/build-plugins/).
+
+Verify the [client installation paths](docs/client-plugins.md)
 in isolated profiles and check the Claude Code directory validation. Update
 the Grok marketplace pin and generated index after a listed plugin changes.
 
