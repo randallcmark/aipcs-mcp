@@ -14,7 +14,7 @@ and does not capture conversations automatically.
 
 - OpenClaw 2026.12.14 or a compatible newer release, with its supported Node runtime.
 - Linux or macOS. Install [uv](https://docs.astral.sh/uv/) and make `uvx` available on the **gateway process's** PATH. When OpenClaw runs in a container, install it in that environment, not just on the host.
-- A local POSIX filesystem and SQLite 3.51.3 or newer in the Python runtime. The first launch may need network access to fetch Python 3.14 and the pinned `aipcs@0.2.7` distribution and dependencies. OpenClaw and uv may keep their normal caches; memory records are stored separately.
+- A local POSIX filesystem and SQLite 3.51.3 or newer in the Python runtime. The first launch may need network access to fetch Python 3.14 and the pinned `aipcs@0.2.8` distribution and dependencies. OpenClaw and uv may keep their normal caches; memory records are stored separately.
 
 ## Install and try
 

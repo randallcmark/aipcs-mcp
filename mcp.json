@@ -7,7 +7,7 @@
       "args": [
         "--python",
         "3.14",
-        "aipcs@0.2.7",
+        "aipcs@0.2.8",
         "serve",
         "--profile",
         "sqlite",
