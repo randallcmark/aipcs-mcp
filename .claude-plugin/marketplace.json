@@ -1,0 +1,14 @@
+{
+  "name": "indigo-blocks",
+  "owner": {
+    "name": "Mark Randall"
+  },
+  "plugins": [
+    {
+      "name": "aipcs",
+      "source": "./integrations/aipcs",
+      "description": "Local memory your AI agent can organise, recall and revise across sessions."
+    }
+  ],
+  "description": "Local tools for keeping useful context across sessions."
+}

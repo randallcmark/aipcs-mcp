@@ -100,7 +100,11 @@ Copyright 2026 Mark Randall. Licensed under [Apache-2.0](LICENSE).
 
 ## Client installation options
 
-Choose one way to connect each client. The integrations below start a
+[Install in Codex, Claude Code or Grok Build](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/client-plugins.md)
+using a plugin or the local launcher. Clients using the default data directory
+and `local-agent` principal share the same memory. Choose one connection per client.
+
+The integrations in this table start a
 local SQLite store for their own profile by default. They do not share
 records with each other automatically.
 

@@ -570,6 +570,22 @@ def require_uvx(uvx: str | None = None) -> str:
     return resolved
 
 
+def _only_public_catalogue(directory: Path) -> bool:
+    """Allow the published Codex index only, never other local agent files."""
+
+    plugins = directory / "plugins"
+    index = plugins / "marketplace.json"
+    return (
+        not directory.is_symlink()
+        and list(directory.iterdir()) == [plugins]
+        and not plugins.is_symlink()
+        and plugins.is_dir()
+        and list(plugins.iterdir()) == [index]
+        and not index.is_symlink()
+        and index.is_file()
+    )
+
+
 def generated_checkout_artifacts(root: Path) -> tuple[Path, ...]:
     """Find denied private/generated material without entering known development metadata."""
 
@@ -583,6 +599,11 @@ def generated_checkout_artifacts(root: Path) -> tuple[Path, ...]:
                 (current_path / directory).relative_to(root).as_posix()
             )
             if relative_directory in _DEVELOPMENT_DIRECTORY_PATHS:
+                directories.remove(directory)
+                continue
+            if relative_directory == PurePosixPath(".agents") and _only_public_catalogue(
+                current_path / directory
+            ):
                 directories.remove(directory)
                 continue
             folded = directory.casefold()

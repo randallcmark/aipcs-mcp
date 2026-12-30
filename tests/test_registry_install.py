@@ -157,3 +157,36 @@ def test_registry_server_recalls_from_default_store_after_restart(tmp_path: Path
             assert record["fields"]["decision"] == "Leeds has local support."
 
     anyio.run(exercise)
+
+
+def test_client_marketplaces_use_the_release_launcher() -> None:
+    def read(path: str) -> dict:
+        return json.loads((ROOT / path).read_text())
+
+    portable = read("plugin.json")
+    config = read("mcp.json")
+    bundle = "integrations/aipcs"
+    packaged = read(f"{bundle}/plugin.json")
+    assert packaged.pop("extensions")["com.openai"]["interface"]["displayName"] == "AIPCS Local"
+    assert packaged == portable
+    assert read(f"{bundle}/mcp.json") == config
+    assert read(f"{bundle}/.mcp.json") == {"mcpServers": config["mcpServers"]}
+    for client in ("claude", "grok"):
+        meta = read(f"{bundle}/.{client}-plugin/plugin.json")
+        for field in ("name", "version", "repository", "homepage", "license"):
+            assert meta[field] == portable[field]
+    assert (ROOT / bundle / ".claude-plugin/icon.svg").read_bytes() == (
+        ROOT / "assets/aipcs-mark.svg"
+    ).read_bytes()
+
+    codex = read(".agents/plugins/marketplace.json")
+    claude = read(".claude-plugin/marketplace.json")
+    assert codex["name"] == claude["name"] == "indigo-blocks"
+    (codex_entry,) = codex["plugins"]
+    (claude_entry,) = claude["plugins"]
+    assert codex_entry["name"] == claude_entry["name"] == portable["name"]
+    assert codex_entry["source"] == {"source": "local", "path": "./" + bundle}
+    assert claude_entry["source"] == "./" + bundle
+    launch = config["mcpServers"]["aipcs"]
+    example = "grok mcp add aipcs -- " + " ".join([launch["command"], *launch["args"]])
+    assert example in (ROOT / "docs/client-plugins.md").read_text()

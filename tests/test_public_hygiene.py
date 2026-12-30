@@ -124,3 +124,12 @@ def test_content_and_fixture_probes_are_rejected() -> None:
         b"SYNTHETIC" + b"_FIXTURE\nSynthetic fixture provenance: hand-written test data\n"
     )
     assert reasons("tests/fixtures/demo.json", good_fixture) == []
+
+
+def test_only_the_root_codex_catalogue_is_public() -> None:
+    public = ".agents/plugins/marketplace.json"
+    assert not reasons(public, b"{}")
+    assert reasons(public, symlink=True)
+    assert reasons(public, b"SQLite format 3\x00")
+    for private in (".agents/settings.json", ".agents/plugins/local.json", f"nested/{public}"):
+        assert reasons(private)

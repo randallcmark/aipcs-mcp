@@ -97,7 +97,10 @@ def path_violations(relative: PurePosixPath) -> list[str]:
     problems: list[str] = []
     if any(part.startswith(".data") for part in normalised_parts):
         problems.append("local data path")
-    if set(normalised_parts) & PRIVATE_PARTS or (
+    # Only the repository's public Codex catalogue can live under .agents.
+    # It still goes through the regular content and symlink checks.
+    public_catalogue = relative == PurePosixPath(".agents/plugins/marketplace.json")
+    if (set(normalised_parts) & PRIVATE_PARTS and not public_catalogue) or (
         normalised_name in PRIVATE_NAMES and relative not in PUBLIC_AGENT_EXAMPLES
     ):
         problems.append("private agent/archive/plan path")
