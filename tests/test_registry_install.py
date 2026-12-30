@@ -190,3 +190,26 @@ def test_client_marketplaces_use_the_release_launcher() -> None:
     launch = config["mcpServers"]["aipcs"]
     example = "grok mcp add aipcs -- " + " ".join([launch["command"], *launch["args"]])
     assert example in (ROOT / "docs/client-plugins.md").read_text()
+
+
+def test_editor_and_cli_manifests_share_the_local_launcher() -> None:
+    portable = json.loads((ROOT / "plugin.json").read_text())
+    cursor = json.loads((ROOT / ".cursor-plugin/plugin.json").read_text())
+    gemini = json.loads((ROOT / "gemini-extension.json").read_text())
+    google = json.loads((ROOT / ".antigravity-plugin/plugin.json").read_text())
+    for field in ("name", "version", "description"):
+        assert cursor[field] == gemini[field] == google[field] == portable[field]
+    assert cursor["displayName"] == google["displayName"] == "AIPCS Local"
+    assert google["logo"] == "assets/aipcs-mark.svg"
+    assert 1 <= len(google["suggestedPrompts"]) <= 3
+    assert cursor["logo"] == "./assets/aipcs-mark.svg"
+    assert cursor["mcpServers"] == "./mcp.json"
+    servers = json.loads((ROOT / cursor["mcpServers"]).read_text())["mcpServers"]
+    (name,) = servers
+    assert name == portable["name"]
+    assert gemini["mcpServers"] == {
+        name: {"command": servers[name]["command"], "args": servers[name]["args"]}
+    }
+    assert json.loads((ROOT / "mcp_config.json").read_text()) == {
+        "mcpServers": gemini["mcpServers"]
+    }

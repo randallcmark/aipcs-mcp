@@ -1,0 +1,19 @@
+{
+  "name": "aipcs",
+  "version": "0.2.8",
+  "description": "Local memory your AI agent can organise, recall and revise across sessions.",
+  "author": {
+    "name": "Mark Randall"
+  },
+  "homepage": "https://www.indigo-blocks.uk/aipcs/local/",
+  "repository": "https://github.com/randallcmark/aipcs-mcp",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agent-memory",
+    "sqlite",
+    "mcp"
+  ],
+  "displayName": "AIPCS Local",
+  "logo": "./assets/aipcs-mark.svg",
+  "mcpServers": "./mcp.json"
+}

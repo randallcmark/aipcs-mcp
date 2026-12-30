@@ -100,7 +100,7 @@ Copyright 2026 Mark Randall. Licensed under [Apache-2.0](LICENSE).
 
 ## Client installation options
 
-[Install in Codex, Claude Code or Grok Build](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/client-plugins.md)
+[Install in Codex, Claude Code, Grok Build, Google Antigravity, Cursor or Gemini CLI](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/client-plugins.md)
 using a plugin or the local launcher. Clients using the default data directory
 and `local-agent` principal share the same memory. Choose one connection per client.
 

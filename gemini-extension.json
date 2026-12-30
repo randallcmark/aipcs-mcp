@@ -1,0 +1,20 @@
+{
+  "name": "aipcs",
+  "version": "0.2.8",
+  "description": "Local memory your AI agent can organise, recall and revise across sessions.",
+  "mcpServers": {
+    "aipcs": {
+      "command": "uvx",
+      "args": [
+        "--python",
+        "3.14",
+        "aipcs@0.2.8",
+        "serve",
+        "--profile",
+        "sqlite",
+        "--principal-id",
+        "local-agent"
+      ]
+    }
+  }
+}
