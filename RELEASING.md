@@ -78,6 +78,33 @@ Verify the new listing in the [official registry](https://registry.modelcontextp
 Test the published README configuration with a temporary home and a fresh
 client process. Check that a saved record is discoverable across restarts.
 
+## Claude directory bundle
+
+The GitHub marketplace uses `integrations/aipcs`. For Anthropic's
+[directory](https://claude.com/docs/plugins/submit), use the separate plugin
+path `integrations/claude-directory` in `randallcmark/aipcs-mcp`. This bundle
+requires Python 3.14 already installed and runs a frozen set of PyPI wheels.
+The [directory checklist](https://claude.com/docs/plugins/pre-submission-checklist)
+explains publisher verification and review of Python launchers.
+
+Update this bundle **after** the new server wheel is available on PyPI.
+Set its exact `aipcs` dependency, then increment the bundle version in both
+`pyproject.toml` and `.claude-plugin/plugin.json`. Run from the repository root
+with the development dependencies installed.
+
+```sh
+uv lock --directory integrations/claude-directory --no-config --no-build --no-python-downloads
+claude plugin validate ./integrations/claude-directory
+AIPCS_TEST_CLAUDE_DIRECTORY=1 uv run --frozen python -m pytest -q tests/test_registry_install.py
+```
+
+Review the wheel hashes and changes to dependencies. The opt-in test launches
+the published package from the plugin with a temporary home, saves a synthetic
+decision and retrieves it after restart. The ordinary suite checks the
+manifest and lock offline. Validate the final commit in the developer portal
+and review its findings before submitting. CLI validation alone does not
+establish directory approval.
+
 ## Client integrations
 
 Sync the versions and pinned launcher in `integrations/aipcs` with the root

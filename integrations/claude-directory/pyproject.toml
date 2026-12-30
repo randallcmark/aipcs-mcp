@@ -1,0 +1,5 @@
+[project]
+name = "aipcs-claude-directory"
+version = "0.2.8"
+requires-python = ">=3.14,<3.15"
+dependencies = ["aipcs==0.2.8"]
