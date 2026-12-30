@@ -109,6 +109,10 @@ def test_registry_server_recalls_from_default_store_after_restart(tmp_path: Path
         },
     )
 
+    _exercise_registry_restart(params)
+
+
+def _exercise_registry_restart(params: StdioServerParameters) -> None:
     async def exercise() -> None:
         async def call(name, **kwargs):
             response, failed = await call_envelope(session, "aipcs_" + name, kwargs)
@@ -213,3 +217,75 @@ def test_editor_and_cli_manifests_share_the_local_launcher() -> None:
     assert json.loads((ROOT / "mcp_config.json").read_text()) == {
         "mcpServers": gemini["mcpServers"]
     }
+
+
+def test_claude_directory_bundle_uses_locked_pypi_wheels() -> None:
+    bundle = ROOT / "integrations/claude-directory"
+    manifest = json.loads((bundle / ".claude-plugin/plugin.json").read_text())
+    assert manifest["name"] == "aipcs"
+    assert set(manifest["network"]["hosts"]) == {"pypi.org", "files.pythonhosted.org"}
+    assert (bundle / ".claude-plugin/icon.svg").read_bytes() == (
+        ROOT / "assets/aipcs-mark.svg"
+    ).read_bytes()
+    project = tomllib.loads((bundle / "pyproject.toml").read_text())
+    assert set(project) == {"project"}
+    assert project["project"]["version"] == manifest["version"]
+    packages = tomllib.loads((bundle / "uv.lock").read_text())["package"]
+    locked = {pkg["name"]: pkg for pkg in packages}
+    # A directory bundle can pin only a version that is already on PyPI.
+    pin = locked["aipcs"]["version"]
+    assert project["project"]["dependencies"] == [f"aipcs=={pin}"]
+    root = locked.pop(project["project"]["name"])
+    assert root["source"] == {"virtual": "."}
+    assert root["version"] == manifest["version"]
+    assert root["metadata"]["requires-dist"] == [{"name": "aipcs", "specifier": f"=={pin}"}]
+    for pkg in locked.values():
+        assert pkg["source"] == {"registry": "https://pypi.org/simple"}
+        assert pkg["wheels"]
+        for wheel in pkg["wheels"]:
+            assert wheel["url"].startswith("https://files.pythonhosted.org/")
+            assert re.fullmatch("sha256:[0-9a-f]{64}", wheel["hash"])
+    plugin = "${CLAUDE_PLUGIN_ROOT}"
+    launcher = json.loads((bundle / ".mcp.json").read_text())
+    assert launcher["mcpServers"] == {
+        "aipcs": {
+            "command": "uv",
+            "args": [
+                "run",
+                "--directory",
+                plugin,
+                "--project",
+                plugin,
+                "--frozen",
+                "--isolated",
+                "--no-dev",
+                "--no-build",
+                "--no-config",
+                "--no-python-downloads",
+                f"{plugin}/server.py",
+            ],
+        }
+    }
+
+
+@pytest.mark.skipif(
+    os.environ.get("AIPCS_TEST_CLAUDE_DIRECTORY") != "1",
+    reason="opt in to downloading the published Claude plugin dependencies",
+)
+def test_claude_directory_restart(tmp_path: Path) -> None:
+    bundle = ROOT / "integrations/claude-directory"
+    launch = json.loads((bundle / ".mcp.json").read_text())["mcpServers"]["aipcs"]
+    home = tmp_path.resolve()
+    home.chmod(0o700)
+    params = StdioServerParameters(
+        command=launch["command"],
+        args=[arg.replace("${CLAUDE_PLUGIN_ROOT}", str(bundle)) for arg in launch["args"]],
+        cwd=home,
+        env={
+            "HOME": str(home),
+            "XDG_DATA_HOME": str(home),
+            "PATH": os.environ.get("PATH", ""),
+            "PYTHONDONTWRITEBYTECODE": "1",
+        },
+    )
+    _exercise_registry_restart(params)
