@@ -102,7 +102,9 @@ jobs:
         run: >-
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}'
           | docker run --rm -i aipcs-mcp:ci
-          | grep -q '"serverInfo":{"name":"aipcs"'
+          | jq -es 'length == 1 and .[0].id == 1 and
+            .[0].result.serverInfo.name == "aipcs" and
+            .[0].result.serverInfo.title == "AIPCS Local"'
       - run: >-
           docker run --rm --entrypoint aipcs aipcs-mcp:ci
           config validate --profile postgresql --principal-id container-smoke

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -55,6 +56,12 @@ CHANGES = {
 def assert_client_guidance(
     initialized: types.InitializeResult, catalogue: types.ListToolsResult, count: int
 ) -> None:
+    manifest = json.loads((ROOT / "server.json").read_text())
+    info = initialized.server_info.model_dump(mode="json", by_alias=True, exclude_none=True)
+    assert info["name"] == "aipcs"
+    for field in ("title", "description", "websiteUrl", "icons"):
+        assert info[field] == manifest[field]
+
     tools = {tool.name: tool for tool in catalogue.tools}
     assert len(tools) == count
     instructions = initialized.instructions
@@ -111,6 +118,30 @@ def assert_client_guidance(
         assert tool.annotations.open_world_hint is False
         if name not in READS:
             assert "exact same request and idempotency key" in tool.description
+
+
+def test_discovery_routes_only_to_tools_available_in_the_profile() -> None:
+    for flags in ((False, False, False), (True, False, False), (True, True, False), (True, True, True)):
+        tools = _tools(*flags)
+        available = {tool.name for tool in tools}
+        for tool in tools:
+            references = set(re.findall(r"aipcs_[a-z_]+", tool.description))
+            assert references <= available - {tool.name}, tool.name
+
+
+def test_clients_can_choose_between_discovery_recall_and_review() -> None:
+    guidance = {tool.name: tool.description for tool in _tools(True, True, True)}
+    bootstrap = guidance["aipcs_bootstrap"]
+    assert "For setup, clarify the purpose and reuse suitable services." in bootstrap
+    assert all(cue in bootstrap for cue in ("purpose", "entity", "truncated", "aipcs_service_summary"))
+    assert "aipcs_record_search" in guidance["aipcs_service_summary"]
+    assert "aipcs_record_list" in guidance["aipcs_record_search"]
+    assert "aipcs_record_get" in guidance["aipcs_record_history"]
+    assert "aipcs_branch_list" in guidance["aipcs_branch_update"]
+    listing = guidance["aipcs_service_list"]
+    assert "100" in listing and "No cursor" in listing
+    scan = guidance["aipcs_maintenance_scan"]
+    assert all(cue in scan for cue in ("review", "unavailable_scan_types", "aipcs_record_get"))
 
 
 class NoExecution:

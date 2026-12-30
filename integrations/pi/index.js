@@ -6,10 +6,10 @@ export default function aipcs(pi) {
     throw new Error("AIPCS requires Pi with native MCP registration. Update Pi and reload.");
   }
   pi.registerMcpServer("aipcs", {
-    description: "Recall and revise structured project memory across sessions, including decision history.",
+    description: "Local memory for Pi. Your agent can recall past decisions, revise them and check what changed.",
     command: "uvx",
     args: [
-      "--python", "3.14", "aipcs@0.2.7", "serve", "--profile", "sqlite",
+      "--python", "3.14", "aipcs@0.2.8", "serve", "--profile", "sqlite",
       "--principal-id", "pi-agent", "--sqlite-data-root", resolve(getAgentDir(), "aipcs"),
     ],
   });

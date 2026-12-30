@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 import anyio
@@ -13,6 +14,25 @@ from mcp import StdioServerParameters
 from stdio_helpers import ROOT, async_session, call_envelope, successful
 
 from aipcs_mcp import __version__
+
+
+def test_local_product_metadata() -> None:
+    manifest = json.loads((ROOT / "server.json").read_text())
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert manifest["websiteUrl"] == project["urls"]["Homepage"]
+    for path in (
+        "plugin.json",
+        "integrations/hermes/plugin.json",
+        "integrations/pi/package.json",
+        "integrations/openclaw/package.json",
+    ):
+        assert json.loads((ROOT / path).read_text())["homepage"] == manifest["websiteUrl"]
+    claw = json.loads((ROOT / "integrations/openclaw/openclaw.plugin.json").read_text())
+    assert claw["name"] == manifest["title"]
+    (icon,) = manifest["icons"]
+    assert icon["mimeType"] == "image/svg+xml"
+    assert icon["src"].endswith("/assets/aipcs-mark.svg")
+    assert (ROOT / "assets/aipcs-mark.svg").is_file()
 
 
 def test_registry_matches_public_installation() -> None:

@@ -1,19 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.randallcmark/aipcs-mcp",
-  "title": "AIPCS",
-  "description": "Local-first agent memory with evolving schemas, exact recall and revision history across sessions.",
+  "title": "AIPCS Local",
+  "description": "Local memory your AI agent can organise, recall and revise across sessions.",
   "repository": {
     "url": "https://github.com/randallcmark/aipcs-mcp",
     "source": "github"
   },
-  "version": "0.2.7",
-  "websiteUrl": "https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md",
+  "version": "0.2.8",
+  "websiteUrl": "https://www.indigo-blocks.uk/aipcs/local/",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "aipcs",
-      "version": "0.2.7",
+      "version": "0.2.8",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -40,6 +40,15 @@
           "name": "--principal-id",
           "value": "local-agent"
         }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "src": "https://www.indigo-blocks.uk/assets/aipcs-mark.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
       ]
     }
   ]

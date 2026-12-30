@@ -37,8 +37,10 @@ from aipcs_mcp.records import (
     compile_record_specification,
 )
 from aipcs_mcp.relational import compile_manifest
+from aipcs_mcp.storage.errors import StorageBusy
 from aipcs_mcp.storage.sqlite import SQLiteLocationPolicy, SQLiteServiceStoreCatalog
 from aipcs_mcp.storage.sqlite import data_store as data_store_module
+from aipcs_mcp.storage.sqlite import service_store as service_store_module
 from aipcs_mcp.storage.sqlite.data_store import SQLiteMaterialisedDataStore
 from aipcs_mcp.storage.sqlite.domain_schema import SQLiteDomainSchemaStore
 from aipcs_mcp.storage.sqlite.service_store_migrations import (
@@ -998,6 +1000,27 @@ def test_mutation_never_allocates_an_absent_service_store(tmp_path: Path) -> Non
     assert not root.exists()
 
 
+def test_first_write_retries_exact_request_after_busy_upgrade_checkpoint(
+    tmp_path: Path, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    store, locator, specification = _fixture(tmp_path)
+    _downgrade_exact_r3_to_r2(tmp_path, locator)
+
+    def busy_checkpoint(connection: sqlite3.Connection) -> None:
+        assert not connection.in_transaction
+        raise StorageBusy()
+
+    args = (store, locator, specification, "checkpoint", "checkpoint-create")
+    with monkeypatch.context() as patch:
+        patch.setattr(service_store_module, "_checkpoint_passive", busy_checkpoint)
+        assert _create(*args) == DataFailure("storage_busy")
+    assert store._service_store_catalog.inspect_migration(locator).status == "ready"
+    saved = _create(*args)
+    assert saved.record is not None and not saved.replayed
+    replay = _create(*args)
+    assert replay.replayed and replay.record == saved.record
+
+
 def test_concurrent_first_mutations_converge_on_one_exact_r3_upgrade(
     tmp_path: Path,
 ) -> None:
@@ -1023,7 +1046,15 @@ def test_concurrent_first_mutations_converge_on_one_exact_r3_upgrade(
     with ThreadPoolExecutor(max_workers=2) as executor:
         results = tuple(executor.map(create_one, (1, 2)))
 
-    assert all(result.record is not None for result in results)
+    # A competing passive checkpoint can return busy even with a long
+    # busy timeout. Wait for both callers to finish, then retry only that
+    # result once, with the same fields and idempotency key.
+    for index, result in enumerate(results, start=1):
+        if result == DataFailure("storage_busy"):
+            result = create_one(index)
+        assert not isinstance(result, DataFailure), result
+        assert result.record is not None
+        assert result.record.fields.to_dict()["title"] == f"concurrent-{index}"
     catalog = SQLiteServiceStoreCatalog(SQLiteLocationPolicy(root), busy_timeout_ms=10_000)
     assert catalog.inspect_migration(locator).status == "ready"
     reader = SQLiteMaterialisedDataStore(SQLiteLocationPolicy(root), busy_timeout_ms=10_000)
@@ -1034,6 +1065,8 @@ def test_concurrent_first_mutations_converge_on_one_exact_r3_upgrade(
         specification,
         ListRecordsQuery("note"),
     )
+    assert not isinstance(page, DataFailure), page
+    assert len(page.records) == 2 and page.next_cursor is None
     assert {record.fields.to_dict()["title"] for record in page.records} == {
         "concurrent-1",
         "concurrent-2",

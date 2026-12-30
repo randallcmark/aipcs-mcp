@@ -1,7 +1,7 @@
 {
   "id": "aipcs-openclaw",
-  "name": "AIPCS Structured Memory",
-  "description": "Save, revise and recall structured decisions with revision history.",
+  "name": "AIPCS Local",
+  "description": "Local memory for OpenClaw. Your agent can organise project decisions and recall them across sessions.",
   "categories": [
     "memory"
   ],

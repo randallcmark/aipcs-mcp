@@ -1,9 +1,11 @@
-# AIPCS for Pi
+# AIPCS Local for Pi
 
-Remember why a project decision changed, even after starting a fresh Pi
-session. AIPCS gives your agent a local SQLite store with exact field lookup,
-revision history and schemas it can evolve. Pi's native MCP support connects
-the server. A short skill helps the agent choose what to recall and save.
+[<img src="https://www.indigo-blocks.uk/assets/aipcs-mark.svg" alt="AIPCS" width="80" height="80">](https://www.indigo-blocks.uk/aipcs/local/)
+
+Pick up a project in a fresh Pi session. Your agent can look up what you
+decided, check why it changed and save the next decision in a structure it
+chooses. AIPCS Local runs on your machine through Pi’s native MCP support.
+The included skill gives your agent a starting point for recall and saving.
 
 ## Install
 
@@ -50,7 +52,7 @@ without automatically saving conversations or injecting stored records.
 
 ## Data and permissions
 
-- Pi launches `uvx` over stdio with Python 3.14 and `aipcs@0.2.7`. First use
+- Pi launches `uvx` over stdio with Python 3.14 and `aipcs@0.2.8`. First use
   can download Python and dependencies. The Python build needs SQLite 3.51.3
   or newer. Use a local filesystem.
 - The default store is `~/.pi/agent/aipcs` under your Pi agent directory,

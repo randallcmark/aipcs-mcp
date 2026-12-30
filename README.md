@@ -1,16 +1,32 @@
-# AIPCS
+# AIPCS Local
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/randallcmark/aipcs-mcp/main/assets/aipcs-mark.svg" width="112" alt="AIPCS logo">
+<p>
+  <a href="https://www.indigo-blocks.uk/aipcs/local/"><img src="https://raw.githubusercontent.com/randallcmark/aipcs-mcp/main/assets/aipcs-mark.svg" width="96" height="96" alt="AIPCS"></a>
 </p>
 
 <!-- mcp-name: io.github.randallcmark/aipcs-mcp -->
 
-**AIPCS gives AI agents a local memory they can organise and evolve.**
-An agent can save a project decision, find it in a fresh session and update
-it as the project changes. It chooses the structure within the boundaries
-you set. AIPCS provides exact search, revision history and a way to evolve
-the schema without an embedding service.
+**Memory your agent can shape.**
+
+You agreed on a location for a pilot last week. Today you open a new
+session to plan the launch. With access to the same memory, your agent
+can pick up where you left off, including why you chose that location.
+
+[AIPCS Local](https://www.indigo-blocks.uk/aipcs/local/) is an open-source
+memory server for AI agents that use the Model Context Protocol (MCP).
+You choose where the records live and which clients can use them. Your
+agent can decide what to keep, organise it around your work and adapt the
+structure over time. It can look up exact fields and check earlier revisions
+when a decision changes.
+
+Start with SQLite on your machine or use a PostgreSQL database you manage.
+No AIPCS account or embedding service is required. A connected client may
+still send recalled information to its model provider.
+
+[Quickstart](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/quickstart.md) ·
+[First memory](https://github.com/randallcmark/aipcs-mcp/blob/main/docs/first-memory.md) ·
+[Client integrations](#client-installation-options) ·
+[Give feedback](https://github.com/randallcmark/aipcs-mcp/issues/new?template=experience.yml)
 
 ## Try it across two sessions
 
@@ -23,7 +39,7 @@ entry to a client that accepts `mcpServers` configuration. It uses Python
   "mcpServers": {
     "aipcs": {
       "command": "uvx",
-      "args": ["--python", "3.14", "aipcs@0.2.7", "serve", "--profile", "sqlite", "--principal-id", "local-agent"]
+      "args": ["--python", "3.14", "aipcs@0.2.8", "serve", "--profile", "sqlite", "--principal-id", "local-agent"]
     }
   }
 }
@@ -84,17 +100,21 @@ Copyright 2026 Mark Randall. Licensed under [Apache-2.0](LICENSE).
 
 ## Client installation options
 
-For [Pi](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/pi),
-run `pi install npm:@randallcmark/pi-aipcs` and start a new session.
-The package registers AIPCS through Pi's native MCP support and adds
-a memory skill. By default it uses a separate SQLite store under the Pi
-agent directory, shared across projects in that profile.
+Choose one way to connect each client. The integrations below start a
+local SQLite store for their own profile by default. They do not share
+records with each other automatically.
+
+| Client | Install | Guide |
+| --- | --- | --- |
+| Hermes | `hermes plugins install aipcs` | [Approval policy and storage](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/hermes) |
+| Pi | `pi install npm:@randallcmark/pi-aipcs` | [Native MCP registration and memory skill](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/pi) |
+| OpenClaw | `openclaw plugins install clawhub:@randallcmark/aipcs-openclaw` | [Companion setup and data location](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/openclaw) |
 
 Clients that support [Agent Plugins](https://agent-plugins.org/) can use
 the repository root as a plugin. Review [plugin.json](https://github.com/randallcmark/aipcs-mcp/blob/main/plugin.json)
 and [mcp.json](https://github.com/randallcmark/aipcs-mcp/blob/main/mcp.json)
 before enabling it. This starts the same local SQLite server as the example
-above. Choose one installation method to avoid duplicate tool entries.
+above.
 
 Find AIPCS in the [official MCP Registry](https://registry.modelcontextprotocol.io/?q=aipcs)
 and the [Glama MCP server directory](https://glama.ai/mcp/servers/randallcmark/aipcs-mcp).

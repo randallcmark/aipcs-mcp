@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title description">
-  <title id="title">AIPCS MCP</title>
-  <desc id="description">A connected set of memory primitives forming an A.</desc>
-  <rect width="256" height="256" rx="56" fill="#17153d"/>
-  <path d="M55 186 128 54l73 132M82 137h92" fill="none" stroke="#a5f3fc" stroke-linecap="round" stroke-linejoin="round" stroke-width="15"/>
-  <circle cx="55" cy="186" r="17" fill="#67e8f9"/>
-  <circle cx="128" cy="54" r="17" fill="#c4b5fd"/>
-  <circle cx="201" cy="186" r="17" fill="#67e8f9"/>
-  <circle cx="82" cy="137" r="11" fill="#fef3c7"/>
-  <circle cx="174" cy="137" r="11" fill="#fef3c7"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="40" height="40" viewBox="0 0 40 40"><path fill="#31199f" d="M1 24 20 14l19 10v4L20 38 1 28z"/><path fill="#5333ed" d="M1 17 20 7l19 10v4L20 31 1 21z"/><path fill="#937fff" d="M1 12 20 2l19 10v3L20 25 1 15z"/><path fill="#dcd5ff" d="m1 12 19-10 19 10-19 10Z"/><path fill="#bddf50" d="m11 10 9-5 9 5-9 5z"/><path fill="#82aa32" d="m20 15 9-5v4l-9 5z"/><path fill="#a3c836" d="m11 10 9 5v4l-9-5z"/></svg>

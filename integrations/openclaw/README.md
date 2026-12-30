@@ -1,14 +1,20 @@
-# AIPCS Structured Memory for OpenClaw
+# AIPCS Local for OpenClaw
 
-Save, revise and recall structured project memory in OpenClaw. Ask your agent to record a decision with its rationale, then use exact fields and revision history to see what changed in a new session.
+[<img src="https://www.indigo-blocks.uk/assets/aipcs-mark.svg" alt="AIPCS" width="80" height="80">](https://www.indigo-blocks.uk/aipcs/local/)
 
-This companion exposes AIPCS MCP tools over stdio. It does not take OpenClaw's memory slot, change `MEMORY.md`, or capture conversations automatically. It requires no embedding model or hosted AIPCS account.
+Give your OpenClaw agent a place to keep project decisions and their
+rationale. In a later session it can look up the current decision, inspect
+the history and adapt the record structure as your work changes.
+
+AIPCS Local is an MCP companion. OpenClaw keeps its memory slot and
+`MEMORY.md`. The companion needs no hosted account or embedding model
+and does not capture conversations automatically.
 
 ## Requirements
 
 - OpenClaw 2026.12.14 or a compatible newer release, with its supported Node runtime.
 - Linux or macOS. Install [uv](https://docs.astral.sh/uv/) and make `uvx` available on the **gateway process's** PATH. When OpenClaw runs in a container, install it in that environment, not just on the host.
-- A local POSIX filesystem and SQLite 3.51.3 or newer in the Python runtime. The first launch may need network access to fetch Python 3.14 and the pinned `aipcs@0.2.7` distribution and dependencies. OpenClaw and uv may keep their normal caches; memory records are stored separately.
+- A local POSIX filesystem and SQLite 3.51.3 or newer in the Python runtime. The first launch may need network access to fetch Python 3.14 and the pinned `aipcs@0.2.8` distribution and dependencies. OpenClaw and uv may keep their normal caches; memory records are stored separately.
 
 ## Install and try
 
