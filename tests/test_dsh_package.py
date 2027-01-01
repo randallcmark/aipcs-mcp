@@ -58,12 +58,15 @@ def test_dsh_profile_registration() -> None:
 def test_dsh_profile_restart_and_isolation(tmp_path: Path) -> None:
     home = tmp_path.resolve()
     home.chmod(0o700)
+    # Detect a child interpreter writing bytecode even in a checkout with warm caches.
+    cache = home / "bytecode"
     # The helper requires an empty store before each independent save and recall.
     for profile in ("web", "second profile"):
         data = home / f"aipcs-{profile}"
         params = StdioServerParameters(
             command=sys.executable,
             args=[
+                "-B",
                 "-m",
                 "aipcs_mcp",
                 "serve",
@@ -75,7 +78,12 @@ def test_dsh_profile_restart_and_isolation(tmp_path: Path) -> None:
                 str(data),
             ],
             cwd=ROOT,
-            env={"HOME": str(home), "PYTHONPATH": str(ROOT / "src")},
+            env={
+                "HOME": str(home),
+                "PYTHONPATH": str(ROOT / "src"),
+                "PYTHONPYCACHEPREFIX": str(cache),
+            },
         )
         _exercise_registry_restart(params)
         assert (data / "registry.sqlite").is_file()
+        assert not cache.exists()
