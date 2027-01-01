@@ -24,6 +24,7 @@ def test_local_product_metadata() -> None:
         "plugin.json",
         "integrations/hermes/plugin.json",
         "integrations/pi/package.json",
+        "integrations/dsh/package.json",
         "integrations/openclaw/package.json",
     ):
         assert json.loads((ROOT / path).read_text())["homepage"] == manifest["websiteUrl"]
@@ -78,7 +79,11 @@ def test_hermes_applies_approval_policy_to_packaged_server() -> None:
 
 
 def test_companions_reference_the_current_python_release() -> None:
-    for name, launcher in [("pi", "index.js"), ("openclaw", "launch.mjs")]:
+    for name, launcher in [
+        ("pi", "index.js"),
+        ("openclaw", "launch.mjs"),
+        ("dsh", "cordis.patch.yml"),
+    ]:
         bundle = ROOT / "integrations" / name
         for file in [launcher, "README.md"]:
             assert re.findall(r"aipcs@([0-9.]+)", (bundle / file).read_text()) == [__version__]

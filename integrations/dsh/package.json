@@ -1,0 +1,34 @@
+{
+  "name": "@randallcmark/dsh-aipcs",
+  "version": "0.1.0",
+  "description": "Save decisions and pick up projects in a fresh DSH session with AIPCS Local.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "dsh-plugin",
+    "mcp",
+    "agent-memory",
+    "sqlite",
+    "aipcs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/randallcmark/aipcs-mcp.git",
+    "directory": "integrations/dsh"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "README.md",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "homepage": "https://www.indigo-blocks.uk/aipcs/local/",
+  "bugs": "https://github.com/randallcmark/aipcs-mcp/issues",
+  "publishConfig": {
+    "access": "public"
+  }
+}

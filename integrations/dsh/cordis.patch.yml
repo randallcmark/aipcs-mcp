@@ -1,0 +1,18 @@
+- insert:
+    - id: mcp-aipcs
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: aipcs
+        transport: stdio
+        command: uvx
+        args:
+          - --python
+          - '3.14'
+          - aipcs@0.2.8
+          - serve
+          - --profile
+          - sqlite
+          - --principal-id
+          - dsh-agent
+          - --sqlite-data-root
+          - !!js "dshHomePath('aipcs-' + ctx.get('profileContext').name)"
