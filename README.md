@@ -110,6 +110,7 @@ records with each other automatically.
 
 | Client | Install | Guide |
 | --- | --- | --- |
+| DeepSeek Harness | `dsh plugin --profile web add @randallcmark/dsh-aipcs` | [Profile setup and memory location](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/dsh) |
 | Hermes | `hermes plugins install aipcs` | [Approval policy and storage](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/hermes) |
 | Pi | `pi install npm:@randallcmark/pi-aipcs` | [Native MCP registration and memory skill](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/pi) |
 | OpenClaw | `openclaw plugins install clawhub:@randallcmark/aipcs-openclaw` | [Companion setup and data location](https://github.com/randallcmark/aipcs-mcp/tree/main/integrations/openclaw) |
